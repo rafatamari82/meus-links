@@ -728,6 +728,7 @@ class E2E(unittest.TestCase):
         expect(m.get_by_role("heading", name="Vendas", exact=True)).to_be_visible()
         expect(bar.get_by_role("link", name="Trackeamento")).to_have_count(0)
         m.goto(self.base + "/results")
+        expect(m.locator("#p")).to_have_value("today")  # the Dashboard opens on today
         m.locator("#p").select_option(label="Tudo")
         m.wait_for_url(re.compile(r"p=all"))
         expect(m.locator("#p")).to_have_value("all")

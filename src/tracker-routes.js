@@ -580,9 +580,9 @@ function compareWindow(range) {
 }
 const ddmmY = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 
-export function readRange(params) {
+export function readRange(params, fallback = "7d") {
   const today = spToday();
-  const preset = params.get("p") || "7d";
+  const preset = params.get("p") || fallback;
   let from;
   let to = today;
   if (preset === "today") from = today;
@@ -606,7 +606,7 @@ export async function resultsPage(c) {
   const force = c.url.searchParams.get("refresh") === "1";
   const s0 = await getSettings(c.db);
   const s = force ? await freshRates(c, s0, { force }) : ratesLater(c, s0);
-  const range = readRange(c.url.searchParams);
+  const range = readRange(c.url.searchParams, "today"); // the Dashboard opens on today
   const byAd = c.url.searchParams.get("by") === "ad";
   const srcFilter = c.url.searchParams.get("source") || "";
   const netFilter = T.NETWORKS[c.url.searchParams.get("network")] ? c.url.searchParams.get("network") : "";
