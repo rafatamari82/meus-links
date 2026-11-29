@@ -247,9 +247,18 @@ export async function postback(c, key, network) {
     raw);
 
   // Phone notification.
+  if (!dup && s.notify_muted.includes(network)) {
+    await logEvent(c.db, "avisos", "sem aviso", `${T.NETWORKS[network]?.name || network} está silenciada nos avisos`, "");
+  }
   if (!dup && !s.notify_muted.includes(network) && (p.type === "sale" || p.type === "upsell" || s.notify_refunds)) {
     c.exec.waitUntil(saleMessage(c.db, s, network, p, click).then((m) => notify(c.db, s, m, c.env.__notifyFetch || fetch, { email: c.env.EMAIL, emailTo: c.env.EMAIL_TO, panel: `https://${c.panelHost()}` }))
-      .then((r) => (r.errors.length ? logEvent(c.db, "avisos", "falha", r.errors.join("; "), "") : null))
+      .then((r) => {
+        const where = [r.phones ? `${r.phones} celular(es)` : "", r.email ? "e-mail" : "", r.telegram ? "Telegram" : ""].filter(Boolean).join(", ") || "nenhum canal";
+        const what = `${T.fmtMoney(p.amount_cents || 0, p.currency || "USD")}${p.product ? ` · ${p.product}` : ""}${p.txid ? ` · pedido ${p.txid}` : ""}`;
+        return r.errors.length
+          ? logEvent(c.db, "avisos", "falha", `${what}: ${r.errors.join("; ")}`, "")
+          : logEvent(c.db, "avisos", "aviso enviado", `${what} → ${where}${r.phones ? "" : " (nenhum celular ativado)"}`, "");
+      })
       .catch((e) => console.error("notify", e)));
   }
 
