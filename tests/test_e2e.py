@@ -101,6 +101,42 @@ class E2E(unittest.TestCase):
         cell = self.page.get_by_role("link", name=re.compile(rf"^Estatísticas de {slug}:"))
         return int(cell.inner_text())
 
+    def test_z01_pull_to_refresh_on_phone(self):
+        ctx = self.browser.new_context(viewport={"width": 390, "height": 844}, user_agent=HUMAN_UA,
+                                       has_touch=True, is_mobile=True, storage_state=self.ctx.storage_state())
+        p = ctx.new_page()
+        errs = []
+        p.on("pageerror", lambda e: errs.append(str(e)))
+        try:
+            p.goto(self.base + "/results")
+            p.wait_for_selector(".ptr", state="attached")
+            p.evaluate("window.__mark = 1")
+            cdp = ctx.new_cdp_session(p)
+            def touch(kind, y):
+                pts = [] if kind == "touchEnd" else [{"x": 195, "y": y}]
+                cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": pts})
+            touch("touchStart", 120)
+            for y in range(140, 420, 20):
+                touch("touchMove", y)
+            self.assertIn("is-ready", p.get_attribute(".ptr", "class"))
+            with p.expect_navigation():
+                touch("touchEnd", 0)
+            self.assertIsNone(p.evaluate("window.__mark"), "a página não recarregou")
+            # A short pull does not reload.
+            p.wait_for_selector(".ptr", state="attached")
+            p.evaluate("window.__mark = 2")
+            touch("touchStart", 120)
+            touch("touchMove", 150)
+            touch("touchEnd", 0)
+            p.wait_for_timeout(500)
+            self.assertEqual(p.evaluate("window.__mark"), 2)
+            # Edit pages keep their form: no pull to refresh there.
+            p.goto(self.base + "/settings")
+            self.assertEqual(p.locator(".ptr").count(), 0)
+            self.assertEqual(errs, [])
+        finally:
+            ctx.close()
+
     # F01 happy path
     def test_f01_h1_create_copy_redirect_count(self):
         self.create("loja.exemplo.com/produto?ref=bio", "promo", "Promo bio")

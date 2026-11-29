@@ -660,3 +660,13 @@ form.is-on [data-push-status] { color: #1f7a3a; font-weight: 600; }
 .err-box img { border-radius: 14px; margin-bottom: 16px; }
 .err-box h1 { font-size: 20px; margin: 0 0 8px; }
 .err-box p { color: var(--text-muted, #5b6470); margin: 0 0 20px; }
+html.ptr-on, html.ptr-on body { overscroll-behavior-y: none; }
+.ptr { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 8px); z-index: 60; width: 40px; height: 40px; border-radius: 50%;
+  background: var(--color-bg, #fff); color: var(--color-accent, #03384b); box-shadow: 0 2px 10px rgba(0, 0, 0, .18);
+  display: flex; align-items: center; justify-content: center; opacity: 0; transform: translate(-50%, -56px); pointer-events: none; }
+.ptr.is-back { transition: transform .2s ease, opacity .2s ease; }
+.ptr.is-ready { color: var(--color-bright, #0c7aa3); }
+.ptr.is-busy { transition: transform .15s ease; opacity: 1; }
+.ptr.is-busy svg { display: none; }
+.ptr.is-busy::after { content: ""; width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid currentColor; border-right-color: transparent; animation: ptr-spin .7s linear infinite; }
+@keyframes ptr-spin { to { transform: rotate(360deg); } }

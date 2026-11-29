@@ -59,7 +59,7 @@ export function page(c, title, body) {
   const nav = (href, label, active, icon) =>
     html`<a href="${href}" class="nav-item ${active ? "is-current" : ""}" ${active ? raw('aria-current="page"') : ""}>${icon || ""}<span>${label}</span></a>`;
   return html`${head(title, c.assetVersion)}
-<body class="panel">
+<body class="panel"${["/results", "/sales", "/links", "/clicks", "/videos"].includes(c.path) ? raw(" data-ptr") : ""}>
 <input type="hidden" id="csrf-token" value="${c.csrf}">
 <div class="shell">
   <aside class="sidebar" aria-label="Navegação">

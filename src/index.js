@@ -183,7 +183,7 @@ class Ctx {
 
   view() {
     this.readFlashes();
-    return { csrf: this.csrfToken(), flashes: this.flashes, scheme: this.scheme, assetVersion: ASSET_VERSION };
+    return { csrf: this.csrfToken(), flashes: this.flashes, scheme: this.scheme, assetVersion: ASSET_VERSION, path: this.url.pathname };
   }
 }
 

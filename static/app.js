@@ -267,4 +267,49 @@
       document.querySelectorAll(".toast").forEach(function (t) { t.classList.add("is-hiding"); });
     }, 5000);
   });
+
+  // Pull down from the top of the page to reload it (phone screens only).
+  document.addEventListener("DOMContentLoaded", function () {
+    var b = document.body;
+    if (!b.hasAttribute("data-ptr") || !window.matchMedia("(pointer: coarse)").matches) return;
+    document.documentElement.classList.add("ptr-on");
+    var ind = document.createElement("div");
+    ind.className = "ptr";
+    ind.setAttribute("aria-hidden", "true");
+    ind.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m6 13 6 6 6-6"/></svg>';
+    b.appendChild(ind);
+    var LIMIT = 80, startY = null, dist = 0, busy = false;
+    function set(d) {
+      dist = d;
+      var y = Math.min(d, LIMIT * 1.4);
+      ind.style.transform = "translate(-50%," + (y - 56) + "px) rotate(" + (d >= LIMIT ? 180 : Math.round(d / LIMIT * 150)) + "deg)";
+      ind.style.opacity = String(Math.min(1, d / 40));
+      ind.classList.toggle("is-ready", d >= LIMIT);
+    }
+    window.addEventListener("touchstart", function (e) {
+      if (busy || e.touches.length !== 1 || window.scrollY > 0 || document.querySelector("dialog[open]")) { startY = null; return; }
+      startY = e.touches[0].clientY;
+      ind.classList.remove("is-back");
+    }, { passive: true });
+    window.addEventListener("touchmove", function (e) {
+      if (startY === null) return;
+      var d = (e.touches[0].clientY - startY) * 0.5;
+      if (d <= 0 || window.scrollY > 0) { if (dist) set(0); return; }
+      if (e.cancelable) e.preventDefault();
+      set(d);
+    }, { passive: false });
+    window.addEventListener("touchend", function () {
+      if (startY === null) return;
+      startY = null;
+      if (dist >= LIMIT) {
+        busy = true;
+        ind.classList.add("is-busy");
+        ind.style.transform = "translate(-50%," + (LIMIT - 40) + "px)";
+        location.reload();
+      } else {
+        ind.classList.add("is-back");
+        set(0);
+      }
+    });
+  });
 })();
