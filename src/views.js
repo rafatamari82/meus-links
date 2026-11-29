@@ -375,7 +375,7 @@ function breakdownCard(title, rows, total) {
 </section>`;
 }
 
-export function statsView(c, { link, days, peak, refs, bots, blocked = 0, blockedList = [], ipBlockedHits = 0, myBlocks = new Set(), robotsBlocked = 0, vpnBlocked = 0, robots = [], last30, countries = [], devices = [], systems = [] }) {
+export function statsView(c, { link, days, peak, today = 0, yesterday = 0, refs, bots, blocked = 0, blockedList = [], ipBlockedHits = 0, myBlocks = new Set(), robotsBlocked = 0, vpnBlocked = 0, robots = [], last30, countries = [], devices = [], systems = [] }) {
   const su = `${c.scheme}://${link.domain_name}/${link.slashtag}`;
   const bars = days.map(([label, n], i) => {
     const h = n ? (n / peak) * 110 : 0;
@@ -391,6 +391,7 @@ export function statsView(c, { link, days, peak, refs, bots, blocked = 0, blocke
   </div>
 </header>
 <div class="stats-grid">
+  <div class="card pad stat stat-today"><p class="stat-label">Hoje</p><p class="stat-value">${today}</p><p class="hint">Ontem: ${yesterday}</p></div>
   <div class="card pad stat"><p class="stat-label">Cliques no total</p><p class="stat-value">${link.clicks}</p></div>
   <div class="card pad stat"><p class="stat-label">Últimos 30 dias</p><p class="stat-value">${last30}</p></div>
   <div class="card pad stat"><p class="stat-label">Último clique</p><p class="stat-value stat-small">${fmtDateTime(link.last_click_at)}</p></div>

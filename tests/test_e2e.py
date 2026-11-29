@@ -181,6 +181,8 @@ class E2E(unittest.TestCase):
         self.assertEqual(self.clicks_for("robocheck"), 1)
         p.get_by_role("link", name=re.compile(r"^Estatísticas de robocheck:")).click()
         expect(p.get_by_text("3 acessos de robôs foram barrados pelo filtro anti-robô.")).to_be_visible()
+        expect(p.locator(".stat-today .stat-value")).to_have_text("1")  # today's clicks from people
+        expect(p.locator(".stat-today")).to_contain_text("Ontem: 0")
         rob = p.locator("section.robots")
         expect(rob.get_by_role("heading", name="Acessos de robôs e VPN")).to_be_visible()
         row = rob.locator("tbody tr", has_text="python-requests")

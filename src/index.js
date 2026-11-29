@@ -591,8 +591,11 @@ async function linkStats(c, id) {
   const devices = (await breakdown("device")).map((r) => ({ label: core.DEVICE_LABELS[r.k] || "Desconhecido", n: r.n }));
   const systems = (await breakdown("os")).map((r) => ({ label: r.k || "Desconhecido", n: r.n }));
   const last30 = days.reduce((a, [, n]) => a + n, 0);
+  // the last day of the 30-day window is today (São Paulo time), the one before is yesterday
+  const clicksToday = days.length ? days[days.length - 1][1] : 0;
+  const clicksYesterday = days.length > 1 ? days[days.length - 2][1] : 0;
   return c.respond(V.statsView(c.view(), {
-    link, days, peak: Math.max(1, ...days.map(([, n]) => n)), refs, bots, blocked, blockedList, ipBlockedHits, myBlocks, robotsBlocked, vpnBlocked, robots, last30, countries, devices, systems,
+    link, days, peak: Math.max(1, ...days.map(([, n]) => n)), refs, bots, blocked, blockedList, ipBlockedHits, myBlocks, robotsBlocked, vpnBlocked, robots, last30, today: clicksToday, yesterday: clicksYesterday, countries, devices, systems,
   }));
 }
 
