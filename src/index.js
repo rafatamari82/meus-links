@@ -32,9 +32,39 @@ const isUnique = (e) => /UNIQUE constraint failed/i.test(String(e?.message || e)
 const isForeignKey = (e) => /FOREIGN KEY constraint failed/i.test(String(e?.message || e));
 
 let schemaReady = null;
+let schemaV = null;
+function schemaVersion() {
+  if (schemaV) return schemaV;
+  let h = 5381;
+  for (const ch of SCHEMA.join(";") + "|" + MIGRATIONS.join(";")) h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0;
+  return (schemaV = `${SCHEMA.length}.${MIGRATIONS.length}.${h.toString(36)}`);
+}
+
+// Logged in the event log (Ajustes → Registro) so a failure can be traced later.
+async function logError(env, req, e) {
+  try {
+    const u = new URL(req.url);
+    const msg = String(e?.message || e).slice(0, 300);
+    await env.DB.prepare("insert into tk_events (at, network, outcome, detail) values (?, 'app', 'erro', ?)")
+      .bind(now(), `${req.method} ${u.pathname} · ${msg}`).run();
+  } catch { /* the database itself may be what failed */ }
+}
+
+const ERROR_PAGE = (again) => `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">${again ? `<meta http-equiv="refresh" content="3;url=${again}">` : ""}
+<title>Gringa Ads</title><link rel="stylesheet" href="/static/app.css?v=${ASSET_VERSION}"></head>
+<body class="err-page"><main class="err-box"><img src="/static/gr-192.png" alt="" width="64" height="64">
+<h1>Não carregou desta vez</h1><p>${again ? "Tentando de novo sozinho…" : "O servidor demorou para responder. Tente de novo em alguns segundos."}</p>
+<a class="btn btn-primary" href="${again || "/"}">Tentar de novo</a></main></body></html>`;
 async function ensureSchema(db) {
   if (!schemaReady) {
     schemaReady = (async () => {
+      // One cheap read on each cold start; the full setup only runs when the schema changed.
+      const ver = schemaVersion();
+      try {
+        const row = await db.prepare("select value from settings where key = 'schema_v'").first();
+        if (row && row.value === ver) return;
+      } catch { /* first run: settings does not exist yet */ }
       await db.batch(SCHEMA.map((s) => db.prepare(s)));
       for (const m of MIGRATIONS) {
         try {
@@ -43,6 +73,7 @@ async function ensureSchema(db) {
           if (!/duplicate column/i.test(String(e?.message || e))) throw e;
         }
       }
+      await db.prepare("insert into settings (key, value) values ('schema_v', ?) on conflict(key) do update set value = excluded.value").bind(ver).run();
     })().catch((e) => {
       schemaReady = null;
       throw e;
@@ -848,12 +879,37 @@ export default {
     exec.waitUntil(YT.scheduledVideos(c).catch((e) => console.error("youtube", e)));
   },
   async fetch(req, env, exec) {
+    const safe = req.method === "GET" || req.method === "HEAD";
     try {
       return await handle(req, env, exec);
     } catch (e) {
       console.error(e);
-      return new Response("Algo deu errado. Tente de novo em instantes.", {
-        status: 500, headers: { "Content-Type": "text/plain; charset=utf-8" },
+      // Most failures are a database hiccup; a read can simply be tried again.
+      if (safe) {
+        await new Promise((r) => setTimeout(r, 250));
+        try {
+          return await handle(req, env, exec);
+        } catch (e2) {
+          console.error(e2);
+          e = e2;
+        }
+      }
+      exec.waitUntil(logError(env, req, e));
+      const u = new URL(req.url);
+      const page = safe && /text\/html/.test(req.headers.get("Accept") || "");
+      if (!page) {
+        return new Response("Algo deu errado. Tente de novo em instantes.", {
+          status: 500, headers: { "Content-Type": "text/plain; charset=utf-8" },
+        });
+      }
+      // Reload once on its own; after that, wait for a tap so it never loops.
+      let again = "";
+      if (!u.searchParams.has("_r")) {
+        u.searchParams.set("_r", "1");
+        again = (u.pathname + u.search).replace(/&/g, "&amp;");
+      }
+      return new Response(ERROR_PAGE(again), {
+        status: 500, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
       });
     }
   },

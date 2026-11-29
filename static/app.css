@@ -655,3 +655,8 @@ form.is-on [data-push-status] { color: #1f7a3a; font-weight: 600; }
   .vid-thumb { width: 104px; }
 }
 .main > .vid-gap { height: 0; margin: 0; } .main > .vid-list, .main > .yt-key { margin-top: var(--space-4); }
+.err-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--bg, #f6f8fa); margin: 0; }
+.err-box { text-align: center; padding: 32px 24px; max-width: 360px; }
+.err-box img { border-radius: 14px; margin-bottom: 16px; }
+.err-box h1 { font-size: 20px; margin: 0 0 8px; }
+.err-box p { color: var(--text-muted, #5b6470); margin: 0 0 20px; }
