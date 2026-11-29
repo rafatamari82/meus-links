@@ -198,7 +198,7 @@ ${empty}
 <div class="m-kpis mobile-only">
   <div class="m-kpi m-kpi-hero"><p class="m-kpi-label">Faturamento</p><p class="m-kpi-value">${m(tot.revenue)}</p></div>
   <div class="m-kpi m-kpi-dark"><p class="m-kpi-label">Vendas</p><p class="m-kpi-value">${tot.sales}</p></div>
-  <div class="m-kpi m-kpi-outline"><p class="m-kpi-label">Cliques</p><p class="m-kpi-value">${linkClicks.toLocaleString("pt-BR")}</p></div>
+  <a class="m-kpi m-kpi-outline m-kpi-link" href="/clicks?${new URLSearchParams(base)}"><p class="m-kpi-label">Cliques</p><p class="m-kpi-value">${linkClicks.toLocaleString("pt-BR")}</p><span class="m-kpi-more">Ver por produto ›</span></a>
 </div>
 ${goalCard(lifetimeBrl, c.assetVersion)}
 ${networks.length ? html`<div class="net-cards mobile-only">${networks.map((n) => html`
@@ -244,7 +244,10 @@ ${networks.length ? html`<div class="net-cards mobile-only">${networks.map((n) =
     ${card("CPA", m(tot.cpa), "Gasto dividido pelo número de vendas.")}
     ${card("ROI", pctTxt(roi), "Lucro dividido pelo gasto.", tone(roi))}
     ${card("Margem", pctTxt(margin), "Lucro dividido pelo faturamento líquido.", tone(margin))}
-    ${card("Cliques nos links", linkClicks.toLocaleString("pt-BR"), "Cliques de pessoas em todos os seus links curtos, sem robôs e sem bloqueados.")}
+    <div class="mcard">
+      <p class="mcard-label">Cliques nos links <span class="info" title="Cliques de pessoas em todos os seus links curtos, sem robôs e sem bloqueados." aria-label="Cliques de pessoas em todos os seus links curtos, sem robôs e sem bloqueados.">i</span></p>
+      <p class="mcard-value">${linkClicks.toLocaleString("pt-BR")}</p>
+      <a class="btn btn-secondary btn-xs mcard-btn" href="/clicks?${new URLSearchParams(base)}">Ver por produto</a></div>
     ${card("Cliques rastreados", String(tot.clicks), "Cliques nos links com rastreio de vendas ligado.")}
     ${card("Conversão", pct(tot.trackedSales, tot.clicks), "Vendas rastreadas divididas pelos cliques.")}
     ${card("Vendas reembolsadas", m(money.refunded || 0), "Valor devolvido em reembolsos no período.")}
@@ -284,6 +287,25 @@ ${audienceSection(audience, m, cur)}
   ${byAd ? html`<p class="hint pad-x">O gasto vem por campanha, então na visão por anúncio aparecem só cliques e vendas.</p>` : ""}`
     : html`<p class="muted pad">Nada neste período.</p>`}
 </section>`);
+}
+
+export function clicksView(c, { range, rows }) {
+  const total = rows.reduce((a, r) => a + r.n, 0);
+  const max = Math.max(1, ...rows.map((r) => r.n));
+  return page({ ...c, section: "results" }, "Cliques por produto", html`
+<nav class="crumbs"><a href="/results?p=${range.preset}${range.preset === "custom" ? `&from=${range.from}&to=${range.to}` : ""}">‹ Dashboard</a></nav>
+<header class="page-head">
+  <div><h1 class="h-xl">Cliques por produto</h1>
+  <p class="muted">${total.toLocaleString("pt-BR")} ${total === 1 ? "clique" : "cliques"} · ${RANGE_LABEL[range.preset] || `${range.from} a ${range.to}`} · só pessoas, sem robôs e sem bloqueados</p></div>
+  ${rangeForm(range)}
+</header>
+${rows.length ? html`<ul class="card click-list">${rows.map((r) => html`<li>
+  <a class="click-row" href="/links/${r.id}">
+    <span class="click-name"><strong>${r.title || r.slashtag}</strong><span class="hint">${r.host}/${r.slashtag}</span></span>
+    <span class="click-n">${r.n.toLocaleString("pt-BR")}<span class="hint">${Math.round((r.n / total) * 100)}%</span></span>
+    <svg class="rank-bar click-bar" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="6" rx="3" class="rank-bg"/><rect width="${Math.max(2, Math.round((r.n / max) * 100))}" height="6" rx="3" class="rank-fg"/></svg>
+  </a></li>`)}</ul>`
+  : html`<section class="card pad"><p class="muted">Nenhum clique neste período.</p></section>`}`);
 }
 
 function audienceSection(audience, m) {

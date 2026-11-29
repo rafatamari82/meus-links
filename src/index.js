@@ -742,6 +742,7 @@ const PANEL_ROUTES = [
   ["GET", /^\/links\/([\w-]+)$/, linkStats],
   ["GET", /^\/results$/, TR.resultsPage],
   ["GET", /^\/sales$/, TR.salesPage],
+  ["GET", /^\/clicks$/, TR.clicksPage],
   ["GET", /^\/platforms$/, TR.platformsPage],
   ["POST", /^\/platforms$/, TR.platformsPost],
   ["GET", /^\/platforms\/setup$/, TR.platformsSetupPage],

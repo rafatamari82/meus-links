@@ -980,3 +980,17 @@ export async function pushRenew(c) {
   ]);
   return new Response(null, { status: 204 });
 }
+
+// ---------------------------------------------------------------- clicks per product (link)
+
+/** Which links (products) got clicks from people in the period. */
+export async function clicksPage(c) {
+  const range = readRange(c.url.searchParams, "today");
+  const rows = (await c.db.prepare(
+    `select l.id, l.title, l.slashtag, d.full_name as host, count(*) as n
+     from clicks k join links l on l.id = k.link_id join domains d on d.id = l.domain_id
+     where k.at >= ? and k.at < ? and k.is_bot = 0 and k.blocked = 0 and l.user_id = ?
+     group by l.id order by n desc limit 200`,
+  ).bind(range.start, range.end, c.user.id).all()).results;
+  return c.respond(TV.clicksView(c.view(), { range, rows }));
+}
