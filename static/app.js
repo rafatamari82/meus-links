@@ -135,6 +135,27 @@
         : "Este navegador não aceita notificações. Use o Chrome no Android ou o app instalado no iPhone.";
       return;
     }
+    // Already on for this phone? Say so (instead of always offering "Ativar") and re-send the address to the server.
+    if (window.Notification && Notification.permission === "granted") {
+      navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
+        if (!sub) {
+          status.textContent = "Os avisos deste celular foram desligados. Toque em Ativar para ligar de novo.";
+          return;
+        }
+        var j = sub.toJSON(), body = new URLSearchParams();
+        body.set("csrf", form.elements.csrf.value); body.set("endpoint", j.endpoint);
+        body.set("p256dh", j.keys.p256dh); body.set("auth", j.keys.auth); body.set("label", deviceLabel());
+        return fetch("/push/sync", { method: "POST", body: body, credentials: "same-origin" }).then(function (r) {
+          if (!r.ok) return;
+          try { localStorage.setItem("pushSyncAt", String(Date.now())); } catch (e) {}
+          form.classList.add("is-on");
+          status.textContent = "Ativo neste celular ✓";
+          btn.textContent = "Reativar";
+          btn.classList.remove("btn-primary");
+          btn.classList.add("btn-secondary");
+        });
+      }).catch(function () {});
+    }
     btn.addEventListener("click", function () {
       btn.classList.add("is-loading");
       status.textContent = "Pedindo permissão…";
