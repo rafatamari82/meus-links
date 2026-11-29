@@ -434,17 +434,30 @@ async function sendSaleEmail(binding, m, panel, to) {
   }
 }
 
-async function telegramConnect(c, token) {
-  if (!/^\d{5,15}:[\w-]{30,60}$/.test(token)) return "Esse não parece um token do BotFather (formato 123456789:ABC…).";
+async function telegramConnect(c, raw) {
+  // Accept the token even if pasted with "bot" in front, inside a link or with spaces around it.
+  const token = (String(raw || "").match(/(\d{5,15}:[\w-]{30,60})/) || [])[1] || "";
+  if (!token) return "Isso não parece o token do bot. No @BotFather ele vem assim: 123456789:AAH… (números, dois-pontos e letras).";
   const api = (m) => fetch(`https://api.telegram.org/bot${token}/${m}`).then((r) => r.json()).catch(() => null);
   const me = await api("getMe");
-  if (!me?.ok) return "O Telegram não aceitou esse token. Copie de novo no @BotFather.";
+  if (!me) return "Não consegui falar com o Telegram agora. Tente de novo em alguns segundos.";
+  if (!me.ok) return `O Telegram não aceitou esse token (${me.description || "token inválido"}). Copie de novo no @BotFather, em /mybots → seu bot → API Token.`;
+  const name = me.result.username || "";
   await setSetting(c.db, "tg_token", token);
-  await setSetting(c.db, "tg_name", me.result.username || "");
-  const up = await api("getUpdates?limit=50");
-  const msgs = (up?.result || []).map((u) => u.message || u.my_chat_member).filter((x) => x?.chat?.id);
-  const chat = msgs.length ? msgs[msgs.length - 1].chat.id : null;
-  if (!chat) return `Bot @${me.result.username} salvo. Agora abra o Telegram, mande /start para ele e clique em Conectar de novo.`;
+  await setSetting(c.db, "tg_name", name);
+  const up = await api("getUpdates?limit=100&allowed_updates=" + encodeURIComponent('["message","edited_message","channel_post","my_chat_member","callback_query"]'));
+  if (up && !up.ok) {
+    if (/webhook/i.test(up.description || "")) {
+      return `O bot @${name} já está ligado a outra ferramenta (webhook), e o Telegram não deixa dois sistemas lerem o mesmo bot. Crie um bot só para o Gringa Ads: no @BotFather mande /newbot, copie o token novo e cole aqui.`;
+    }
+    return `O Telegram respondeu: ${up.description || "erro"}. Tente de novo.`;
+  }
+  const chats = (up?.result || []).map((u) => (u.message || u.edited_message || u.channel_post || u.my_chat_member || u.callback_query?.message || {}).chat)
+    .filter((ch) => ch?.id);
+  const chat = chats.length ? chats[chats.length - 1].id : null;
+  if (!chat) {
+    return `Bot @${name} salvo. Falta uma mensagem sua para ele: abra t.me/${name} no Telegram, toque em Iniciar (ou mande "oi") e volte aqui para tocar em Conectar. O Telegram só mostra mensagens das últimas 24 horas.`;
+  }
   await setSetting(c.db, "tg_chat", String(chat));
   return null;
 }

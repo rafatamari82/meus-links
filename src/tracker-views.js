@@ -626,10 +626,11 @@ function notifySection(c, s, tgError, devices) {
       <form method="post" action="/integrations/telegram">${csrfField(c)}<input type="hidden" name="off" value="1"><button class="btn btn-ghost btn-xs danger-text" type="submit">Desligar</button></form>`
     : html`
       <ol class="steps">
-        <li>No Telegram, abra o <strong>@BotFather</strong>, mande <code>/newbot</code> e escolha um nome. Ele te dá um token.</li>
-        <li>Abra o seu bot novo e mande <code>/start</code>.</li>
-        <li>Cole o token aqui e clique em Conectar.</li>
+        <li>No Telegram, abra o <strong>@BotFather</strong>, mande <code>/newbot</code> e escolha um nome. Ele te dá um token. Use um bot só para o Gringa Ads: um bot ligado a outra ferramenta não funciona aqui.</li>
+        <li>Abra o seu bot novo e toque em <strong>Iniciar</strong> (ou mande "oi").</li>
+        <li>Cole o token aqui e clique em Conectar, em até 24 horas depois da mensagem.</li>
       </ol>
+      ${s.tg_token && s.tg_name ? html`<p><a class="btn btn-secondary btn-sm" href="https://t.me/${s.tg_name}" target="_blank" rel="noopener">Abrir @${s.tg_name} no Telegram</a> <span class="hint">toque em Iniciar lá e volte para Conectar</span></p>` : ""}
       <form method="post" action="/integrations/telegram" class="stack" novalidate>
         ${csrfField(c)}
         <div class="field">
