@@ -65,7 +65,7 @@ export function page(c, title, body) {
   <aside class="sidebar" aria-label="Navegação">
     ${c.section === "results" ? html`<span class="topbar-title" aria-hidden="true">Dashboard</span>` : ""}
     <a class="brand ${c.section === "results" ? "brand-dash" : ""}" href="/results">${ICON}<span class="brand-name">Gringa Ads</span><img class="brand-wordmark" src="/static/gr-wordmark.png?v=${c.assetVersion}" alt="Gringa Ads"></a>
-    <nav>${nav("/results", "Resumo", c.section === "results", TAB_ICONS.home)}${nav("/sales", "Vendas", c.section === "sales", TAB_ICONS.list)}${nav("/links", "Encurtador de Link", c.section === "links", TAB_ICONS.link)}${nav("/tracking", "Trackeamento", c.section === "tracking", TAB_ICONS.target)}${nav("/integrations", "Avisos e moeda", c.section === "integrations", TAB_ICONS.bell)}${nav("/domains", "Domínios", c.section === "domains", TAB_ICONS.globe)}${nav("/settings", "Ajustes", c.section === "settings", TAB_ICONS.gear)}</nav>
+    <nav>${nav("/results", "Resumo", c.section === "results", TAB_ICONS.home)}${nav("/sales", "Vendas", c.section === "sales", TAB_ICONS.list)}${nav("/links", "Encurtador de Link", c.section === "links", TAB_ICONS.link)}${nav("/videos", "Vídeos", c.section === "videos", TAB_ICONS.play)}${nav("/tracking", "Trackeamento", c.section === "tracking", TAB_ICONS.target)}${nav("/integrations", "Avisos e moeda", c.section === "integrations", TAB_ICONS.bell)}${nav("/domains", "Domínios", c.section === "domains", TAB_ICONS.globe)}${nav("/settings", "Ajustes", c.section === "settings", TAB_ICONS.gear)}</nav>
     <form method="post" action="/logout" class="sidebar-foot">${csrfField(c)}<button class="btn btn-ghost btn-sm" type="submit">Sair</button></form>
   </aside>
   <main class="main" id="main">${flashes(c)}${body}</main>
@@ -74,7 +74,7 @@ export function page(c, title, body) {
   ${tabItem("/results", "Resumo", TAB_ICONS.home, c.section === "results")}
   ${tabItem("/sales", "Vendas", TAB_ICONS.list, c.section === "sales")}
   ${tabItem("/links", "Links", TAB_ICONS.link, c.section === "links")}
-  ${tabItem("/settings", "Ajustes", TAB_ICONS.gear, ["settings", "integrations", "domains", "tracking"].includes(c.section))}
+  ${tabItem("/settings", "Ajustes", TAB_ICONS.gear, ["settings", "integrations", "domains", "tracking", "videos"].includes(c.section))}
 </nav>
 <div class="sr-only" aria-live="polite" id="live"></div>
 </body></html>`.s;
@@ -83,6 +83,7 @@ export function page(c, title, body) {
 // Bottom tab bar on phones. Icons drawn for this app (simple strokes).
 const svg = (d) => raw(`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`);
 const TAB_ICONS = {
+  play: svg('<rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/>'),
   home: svg('<path d="M4 11.5 12 5l8 6.5"/><path d="M6.5 10v9h11v-9"/><path d="M10 19v-5h4v5"/>'),
   list: svg('<path d="M9 7h11M9 12h11M9 17h11"/><circle cx="4.5" cy="7" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="17" r="1"/>'),
   link: svg('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
@@ -250,6 +251,12 @@ function trackFields(v, e) {
       ${LINK_SOURCES.map((k) => html`<option value="${k}" ${(v.track_source || "ads") === k ? raw("selected") : ""}>${k === "ads" ? "Anúncio (Google Ads ou NewsBreak, pelo modelo de rastreamento)" : SOURCES[k]}</option>`)}
     </select>
     <p class="hint">Para orgânico, crie um link por vídeo ou post e dê a ele o nome do vídeo no campo Nome: é esse nome que aparece em Resultados.</p>
+  </div>
+  <div class="field">
+    <label for="video_url">Vídeo do YouTube <span class="hint">(opcional, para origem YouTube)</span></label>
+    <input id="video_url" name="video_url" inputmode="url" spellcheck="false" placeholder="https://youtu.be/…" value="${v.video_url || ""}" ${invalid("video-err", e.video_url)}>
+    ${fieldError("video-err", e.video_url)}
+    <p class="hint">Cole o endereço do vídeo onde este link está na descrição. Em <a href="/videos">Vídeos</a> aparecem as views, os cliques e as vendas de cada um.</p>
   </div>
   <p class="hint">Se o destino é uma presell, deixe o parâmetro e cole o script de Integrações na presell.</p>
 </details>`;

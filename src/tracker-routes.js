@@ -58,6 +58,7 @@ export async function getSettings(db) {
     tg_token: s.tg_token || "",
     tg_chat: s.tg_chat || "",
     tg_name: s.tg_name || "",
+    yt_key: s.yt_key || "",
     notify_refunds: s.notify_refunds !== "0",
     antibot: s.antibot !== "0",
     // The platforms shown on the dashboard; null until chosen (then the networks of tracked links are used).

@@ -686,6 +686,7 @@ class E2E(unittest.TestCase):
         dlg.get_by_label("Gerar um código por clique").check()
         dlg.get_by_label("Rede ou plataforma").select_option(label="BuyGoods")
         dlg.get_by_label("De onde vem o clique").select_option(label="YouTube")
+        dlg.get_by_label(re.compile("^Vídeo do YouTube")).fill("https://www.youtube.com/watch?v=AbCdEfGhIj1&t=5s")
         dlg.get_by_role("button", name="Criar link").click()
         expect(p.locator("tr.is-new")).to_contain_text("Rastreado · BuyGoods · YouTube")
         status, loc = self.hit(self.base + "/yt-bolo")
@@ -698,6 +699,34 @@ class E2E(unittest.TestCase):
         row = p.locator("tr", has_text="Vídeo: bolo de cenoura")
         expect(row.locator("td[data-label=Vendas]")).to_have_text("1")
         expect(row).to_contain_text("YouTube")
+        # Vídeos: without a key the steps show; a bad key is refused; a good one pulls title and views
+        p.goto(self.base + "/videos?p=today")
+        expect(p.get_by_role("heading", name="Ligar ao YouTube (grátis)")).to_be_visible()
+        vid = p.locator(".vid", has_text="yt-bolo")
+        expect(vid).to_contain_text("Vídeo: bolo de cenoura")  # the link's name until YouTube answers
+        expect(vid.locator(".vid-stats")).to_contain_text("1 cliques")
+        expect(vid.locator(".vid-stats")).to_contain_text("1 vendas")
+        p.get_by_label("Chave da API do YouTube").fill("AIzaBAD" + "x" * 32)
+        p.get_by_role("button", name="Salvar chave").click()
+        expect(p.get_by_text(re.compile(r"O YouTube recusou a chave"))).to_be_visible()
+        p.get_by_label("Chave da API do YouTube").fill("AIzaSy" + "A" * 33)
+        p.get_by_role("button", name="Salvar chave").click()
+        expect(p.get_by_text("Chave salva. Os vídeos já estão sendo puxados do YouTube.")).to_be_visible()
+        p.goto(self.base + "/videos?p=today")
+        vid = p.locator(".vid", has_text="yt-bolo")
+        expect(vid.locator(".vid-title")).to_have_text("Review do vídeo AbCdEfGhIj1")
+        expect(vid).to_contain_text("10.000 views")
+        expect(vid.locator(".vid-stats")).to_contain_text("por mil views")
+        expect(vid.locator("img.vid-thumb")).to_have_attribute("src", re.compile(r"i\.ytimg\.com/vi/AbCdEfGhIj1/"))
+        p.screenshot(path="/tmp/videos.png", full_page=True)
+        # editing the link shows the video address; a non-YouTube address is refused
+        p.goto(self.base + "/links?q=yt-bolo")
+        p.get_by_role("link", name="Editar yt-bolo").click()
+        p.wait_for_url(re.compile(r"/edit$"))
+        expect(p.get_by_label(re.compile("^Vídeo do YouTube"))).to_have_value("https://youtu.be/AbCdEfGhIj1")
+        p.get_by_label(re.compile("^Vídeo do YouTube")).fill("https://vimeo.com/123")
+        p.get_by_role("button", name="Salvar", exact=True).click()
+        expect(p.get_by_text("Esse endereço não é de um vídeo do YouTube.")).to_be_visible()
 
     def test_t08_app_look_mobile(self):
         m = self.browser.new_context(viewport={"width": 390, "height": 844},

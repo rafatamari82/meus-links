@@ -59,6 +59,9 @@ export const SCHEMA = [
     cost_cents integer not null default 0, currency text not null default 'BRL', clicks integer not null default 0,
     impressions integer not null default 0, conversions real not null default 0, updated_at text not null,
     primary key (date, campaign_key, dim, bucket))`,
+  `create table if not exists yt_videos (
+    id text primary key, title text not null default '', channel text, thumb text, views integer not null default 0,
+    likes integer not null default 0, comments integer not null default 0, published_at text, fetched_at text, missing integer not null default 0)`,
   `create table if not exists ip_blocks (
     user_id text not null, ip text not null, note text, created_at text not null,
     primary key (user_id, ip))`,
@@ -83,6 +86,7 @@ export const MIGRATIONS = [
   `alter table links add column geo_mode text not null default 'off'`,
   `alter table links add column geo_countries text not null default ''`,
   `alter table links add column block_vpn integer not null default 0`,
+  `alter table links add column video_id text`,
   `alter table links add column track integer not null default 0`,
   `alter table links add column network text`,
   `alter table links add column sub_param text`,

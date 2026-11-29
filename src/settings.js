@@ -85,6 +85,7 @@ function settingsView(c, { s, nets, devices, ipBlocks = [], email, emailReady, e
 
 <h2 class="set-title mobile-only">Mais</h2>
 <div class="set-group mobile-only">
+  <a class="set-row" href="/videos"><span class="set-label">Vídeos do YouTube<span class="hint">Views, cliques e vendas de cada vídeo</span></span>${chev}</a>
   <a class="set-row" href="/tracking"><span class="set-label">Trackeamento<span class="hint">Postbacks, Google Ads, NewsBreak · melhor no computador</span></span>${chev}</a>
   <a class="set-row" href="/integrations"><span class="set-label">Avisos e moeda<span class="hint">App Gringa Ads, Telegram, texto do aviso, câmbio</span></span>${chev}</a>
   <a class="set-row" href="/domains"><span class="set-label">Domínios</span>${chev}</a>

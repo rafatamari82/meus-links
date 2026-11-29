@@ -15,6 +15,7 @@ import * as V from "./views.js";
 import * as TR from "./tracker-routes.js";
 import * as ST from "./settings.js";
 import * as GA from "./googleads.js";
+import * as YT from "./youtube.js";
 import { cleanParam, LINK_SOURCES, NETWORKS } from "./tracker.js";
 
 const SESSION_DAYS = 30;
@@ -115,7 +116,7 @@ class Ctx {
     h.set("Referrer-Policy", "strict-origin-when-cross-origin");
     h.set("X-Frame-Options", "DENY");
     h.set("Content-Security-Policy",
-      "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'none'; form-action 'self'");
+      "default-src 'self'; img-src 'self' data: https://i.ytimg.com; style-src 'self'; script-src 'self'; frame-ancestors 'none'; form-action 'self'");
     h.set("Cache-Control", "no-store");
     if (this._pendingFlash) {
       this.setCookies.push(cookie("flash", JSON.stringify(this._pendingFlash), { secure: this.secure, maxAge: 60 }));
@@ -367,13 +368,16 @@ async function readLinkForm(c) {
     errors[e.field] = e.message;
   }
   values.block_vpn = f.get("block_vpn") ? "1" : "";
+  values.video_url = String(f.get("video_url") || "").trim().slice(0, 300);
+  const videoId = YT.parseVideoId(values.video_url);
+  if (videoId === null) errors.video_url = "Esse endereço não é de um vídeo do YouTube.";
   values.track = f.get("track") ? "1" : "";
   values.network = NETWORKS[String(f.get("network"))] ? String(f.get("network")) : "other";
   values.sub_param = String(f.get("sub_param") || "");
   values.track_source = LINK_SOURCES.includes(String(f.get("track_source"))) ? String(f.get("track_source")) : "ads";
   const track = { on: values.track ? 1 : 0, network: values.network, sub_param: cleanParam(values.sub_param), source: values.track_source };
   if (track.on && !track.sub_param) errors.sub_param = "Use só letras, números, ponto, hífen ou sublinhado (ex.: tid).";
-  return { values, errors, dest, slug, domain, title, geo, track, vpn: values.block_vpn ? 1 : 0 };
+  return { values, errors, dest, slug, domain, title, geo, track, vpn: values.block_vpn ? 1 : 0, video: videoId || null };
 }
 
 async function listLinks(c, q = "", domainFilter = "") {
@@ -465,7 +469,7 @@ async function linksPage(c) {
 }
 
 async function createLink(c) {
-  const { values, errors, dest, slug, domain, title, geo, track, vpn } = await readLinkForm(c);
+  const { values, errors, dest, slug, domain, title, geo, track, vpn, video } = await readLinkForm(c);
   if (!Object.keys(errors).length) {
     const ts = now();
     const id = newId();
@@ -474,8 +478,8 @@ async function createLink(c) {
       const s = slug || core.randomSlug();
       try {
         await c.db.prepare(
-          "insert into links (id, user_id, domain_id, slashtag, slashtag_lower, destination, title, geo_mode, geo_countries, block_vpn, track, network, sub_param, track_source, created_at, updated_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-        ).bind(id, c.user.id, domain.id, s, s.toLowerCase(), dest, title, geo.mode, geo.countries, vpn, track.on, track.on ? track.network : null, track.on ? track.sub_param : null, track.source, ts, ts).run();
+          "insert into links (id, user_id, domain_id, slashtag, slashtag_lower, destination, title, geo_mode, geo_countries, block_vpn, video_id, track, network, sub_param, track_source, created_at, updated_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        ).bind(id, c.user.id, domain.id, s, s.toLowerCase(), dest, title, geo.mode, geo.countries, vpn, video, track.on, track.on ? track.network : null, track.on ? track.sub_param : null, track.source, ts, ts).run();
         c.touchedLinks = [[domain.full_name, s]];
         c.flash("success", "Link criado.");
         return c.redirect(`/links?new=${id}`);
@@ -516,7 +520,7 @@ async function editLink(c, id) {
   if (!link) return notFound(c);
   let values = {
     destination: link.destination, slashtag: link.slashtag, title: link.title || "", domain_id: link.domain_id,
-    geo_mode: link.geo_mode || "off", geo_countries: link.geo_countries || "", block_vpn: link.block_vpn ? "1" : "",
+    geo_mode: link.geo_mode || "off", geo_countries: link.geo_countries || "", block_vpn: link.block_vpn ? "1" : "", video_url: link.video_id ? `https://youtu.be/${link.video_id}` : "",
     track: link.track ? "1" : "", network: link.network || "clickbank", sub_param: link.sub_param || "", track_source: link.track_source || "ads",
   };
   let errors = {};
@@ -528,8 +532,8 @@ async function editLink(c, id) {
     if (!Object.keys(errors).length) {
       try {
         await c.db.prepare(
-          "update links set destination = ?, slashtag = ?, slashtag_lower = ?, title = ?, domain_id = ?, geo_mode = ?, geo_countries = ?, block_vpn = ?, track = ?, network = ?, sub_param = ?, track_source = ?, updated_at = ? where id = ? and user_id = ?",
-        ).bind(r.dest, r.slug, r.slug.toLowerCase(), r.title, r.domain.id, r.geo.mode, r.geo.countries, r.vpn, r.track.on,
+          "update links set destination = ?, slashtag = ?, slashtag_lower = ?, title = ?, domain_id = ?, geo_mode = ?, geo_countries = ?, block_vpn = ?, video_id = ?, track = ?, network = ?, sub_param = ?, track_source = ?, updated_at = ? where id = ? and user_id = ?",
+        ).bind(r.dest, r.slug, r.slug.toLowerCase(), r.title, r.domain.id, r.geo.mode, r.geo.countries, r.vpn, r.video, r.track.on,
           r.track.on ? r.track.network : null, r.track.on ? r.track.sub_param : null, r.track.source, now(), id, c.user.id).run();
         c.touchedLinks = [[link.domain_name, link.slashtag], [r.domain.full_name, r.slug]];
         c.flash("success", "Alterações salvas.");
@@ -743,6 +747,8 @@ const PANEL_ROUTES = [
   ["GET", /^\/results$/, TR.resultsPage],
   ["GET", /^\/sales$/, TR.salesPage],
   ["GET", /^\/clicks$/, TR.clicksPage],
+  ["GET", /^\/videos$/, YT.videosPage],
+  ["POST", /^\/videos$/, YT.videosPost],
   ["GET", /^\/platforms$/, TR.platformsPage],
   ["POST", /^\/platforms$/, TR.platformsPost],
   ["GET", /^\/platforms\/setup$/, TR.platformsSetupPage],
@@ -839,6 +845,7 @@ export default {
     await ensureSchema(c.db);
     c.secret = await getSecret(c.db);
     exec.waitUntil(GA.scheduledSync(c));
+    exec.waitUntil(YT.scheduledVideos(c).catch((e) => console.error("youtube", e)));
   },
   async fetch(req, env, exec) {
     try {

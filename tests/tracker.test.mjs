@@ -154,3 +154,15 @@ test("short amount like other trackers: 105 USD", () => {
   assert.equal(T.shortAmount(123456700, "BRL"), "1.234.567 BRL");
   assert.equal(T.renderTemplate(T.TEMPLATE_DEFAULTS.sale_body, { rede: "SmashLoud", valor_curto: "105 USD" }), "Venda realizada na SmashLoud: 105 USD");
 });
+
+test("YouTube video id from any address", async () => {
+  const { parseVideoId } = await import("../src/youtube.js");
+  assert.equal(parseVideoId("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=30s"), "dQw4w9WgXcQ");
+  assert.equal(parseVideoId("https://youtu.be/dQw4w9WgXcQ?si=abc"), "dQw4w9WgXcQ");
+  assert.equal(parseVideoId("youtube.com/shorts/dQw4w9WgXcQ"), "dQw4w9WgXcQ");
+  assert.equal(parseVideoId("https://m.youtube.com/live/dQw4w9WgXcQ"), "dQw4w9WgXcQ");
+  assert.equal(parseVideoId("dQw4w9WgXcQ"), "dQw4w9WgXcQ");
+  assert.equal(parseVideoId(""), "");
+  assert.equal(parseVideoId("https://vimeo.com/123"), null);
+  assert.equal(parseVideoId("https://www.youtube.com/@canal"), null);
+});

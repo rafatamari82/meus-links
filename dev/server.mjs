@@ -23,6 +23,19 @@ env.__ratesFetch = async () => new Response(JSON.stringify({ USDBRL: { bid: "5.4
 // Test hook: phone notifications are logged instead of sent.
 if (process.env.TEST_ROUTES) {
   // Fake Google (OAuth + Ads API) so the connect flow runs offline.
+  // Fake YouTube Data API: any 11-char id is a public video; the key "AIzaBAD…" is refused.
+  env.__ytFetch = async (url) => {
+    const u = new URL(url);
+    const key = u.searchParams.get("key") || "";
+    if (key.startsWith("AIzaBAD")) return new Response(JSON.stringify({ error: { message: "API key not valid. Please pass a valid API key." } }), { status: 400 });
+    const ids = (u.searchParams.get("id") || "").split(",").filter((x) => x && x !== "gone0000000");
+    const items = ids.map((id, i) => ({
+      id,
+      snippet: { title: `Review do vídeo ${id}`, channelTitle: "Canal Teste", publishedAt: "2026-11-01T12:00:00Z", thumbnails: { medium: { url: "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg" } } },
+      statistics: { viewCount: String(10000 * (i + 1)), likeCount: "120", commentCount: "8" },
+    }));
+    return new Response(JSON.stringify({ items }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
   env.__googleFetch = async (url, init = {}) => {
     const j = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { "Content-Type": "application/json" } });
     const u = String(url);
