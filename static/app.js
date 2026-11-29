@@ -149,10 +149,12 @@
           if (!r.ok) return;
           try { localStorage.setItem("pushSyncAt", String(Date.now())); } catch (e) {}
           form.classList.add("is-on");
-          status.textContent = "Ativo neste celular ✓";
-          btn.textContent = "Reativar";
+          status.textContent = "Recebendo avisos de venda";
+          btn.textContent = "Ativado ✓";
+          btn.disabled = true;
+          btn.setAttribute("aria-label", "Avisos ativados neste celular");
           btn.classList.remove("btn-primary");
-          btn.classList.add("btn-secondary");
+          btn.classList.add("btn-on");
         });
       }).catch(function () {});
     }
