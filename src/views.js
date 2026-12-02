@@ -288,7 +288,7 @@ export function linksView(c, { rows, total, q, domainFilter, domains, activeDoma
     list = html`
 <div class="card table-wrap">
 <table class="links-table">
-  <thead><tr><th scope="col">Link</th><th scope="col">Destino</th><th scope="col" class="num">Cliques</th><th scope="col" class="num">Vendas</th><th scope="col">Criado</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead>
+  <thead><tr><th scope="col">Link</th><th scope="col" class="col-dest">Destino</th><th scope="col" class="num">Cliques</th><th scope="col" class="num">Vendas</th><th scope="col" class="col-created">Criado</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead>
   <tbody>
   ${rows.map((l) => html`
     <tr class="${l.id === newId ? "is-new" : ""}" data-link-id="${l.id}">
@@ -300,6 +300,7 @@ export function linksView(c, { rows, total, q, domainFilter, domains, activeDoma
           <a class="short-url" href="${shortUrl(l)}" target="_blank" rel="noopener">${l.domain_name}/${l.slashtag}</a>
           <button class="btn btn-ghost btn-xs" type="button" data-copy="${shortUrl(l)}" aria-label="Copiar ${l.domain_name}/${l.slashtag}">Copiar</button>
         </div>
+        <div class="hint dest-inline" title="${l.destination}">→ ${l.destination}</div>
       </td>
       <td data-label="Destino" class="dest"><span title="${l.destination}">${l.destination}</span></td>
       <td data-label="Cliques" class="num"><a href="/links/${l.id}" aria-label="Estatísticas de ${l.slashtag}: ${l.clicks} cliques">${l.clicks}</a></td>

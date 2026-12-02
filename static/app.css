@@ -675,3 +675,16 @@ html.ptr-on, html.ptr-on body { overscroll-behavior-y: none; }
 a.stat-sales { color: var(--color-text); text-decoration: none; }
 a.stat-sales:hover { border-color: var(--color-accent); }
 .sales-pos { color: var(--color-success); font-weight: 700; }
+/* links table: the link column never collapses to one letter per line */
+@media (min-width: 761px) {
+  .links-table td[data-label=Link] { min-width: 230px; }
+  .links-table .short-url { overflow-wrap: normal; word-break: break-word; }
+  .links-table .dest { max-width: 260px; }
+  .links-table .actions { flex-wrap: nowrap; }
+  .links-table .dest-inline { display: none; }
+}
+@media (min-width: 761px) and (max-width: 1320px) {
+  .links-table th.col-dest, .links-table td.dest, .links-table th.col-created, .links-table td[data-label=Criado] { display: none; }
+  .links-table .dest-inline { display: block; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (max-width: 760px) { .links-table .dest-inline { display: none; } }
