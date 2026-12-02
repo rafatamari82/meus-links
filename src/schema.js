@@ -87,6 +87,7 @@ export const MIGRATIONS = [
   `alter table links add column geo_countries text not null default ''`,
   `alter table links add column block_vpn integer not null default 0`,
   `alter table links add column video_id text`,
+  `alter table links add column video_hidden integer not null default 0`,
   `alter table links add column track integer not null default 0`,
   `alter table links add column network text`,
   `alter table links add column sub_param text`,

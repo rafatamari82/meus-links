@@ -101,6 +101,39 @@ class E2E(unittest.TestCase):
         cell = self.page.get_by_role("link", name=re.compile(rf"^Estatísticas de {slug}:"))
         return int(cell.inner_text())
 
+    def test_z02_remove_video_from_list(self):
+        p = self.page
+        p.goto(self.base + "/links")
+        p.get_by_role("button", name="Novo link").first.click()
+        dlg = p.get_by_role("dialog")
+        dlg.get_by_label("Destino").fill("https://example.com/vid-remove")
+        dlg.get_by_label("Final do link").fill("vidrm")
+        dlg.locator("summary", has_text="Rastrear vendas").click()
+        dlg.get_by_label(re.compile("^Vídeo do YouTube")).fill("https://youtu.be/AbCdEfGhIj9")
+        dlg.get_by_role("button", name="Criar link").click()
+        expect(p.locator("tr.is-new")).to_contain_text("vidrm")
+        p.goto(self.base + "/videos")
+        item = p.locator(".vid", has_text="vidrm")
+        expect(item).to_have_count(1)
+        p.once("dialog", lambda d: d.accept())
+        item.get_by_role("button", name=re.compile("^Remover")).click()
+        expect(p.locator(".toast")).to_contain_text("Vídeo removido")
+        expect(p.locator(".vid", has_text="vidrm")).to_have_count(0)
+        status, _ = self.hit(self.base + "/vidrm")
+        self.assertIn(status, (301, 302, 307, 308))
+        # linking a video again brings it back
+        p.goto(self.base + "/links?q=vidrm")
+        p.get_by_role("link", name="Editar vidrm").click()
+        p.wait_for_url(re.compile(r"/edit$"))
+        p.locator("summary", has_text="Rastrear vendas").click()
+        expect(p.get_by_label(re.compile("^Vídeo do YouTube"))).to_have_value("")
+        p.get_by_label(re.compile("^Vídeo do YouTube")).fill("https://youtu.be/AbCdEfGhIj9")
+        p.get_by_role("button", name="Salvar", exact=True).click()
+        p.goto(self.base + "/videos")
+        expect(p.locator(".vid", has_text="vidrm")).to_have_count(1)
+        # thumbnails come from i.ytimg.com, which this sandbox cannot reach
+        self.console[:] = [m for m in self.console if "ERR_TUNNEL" not in m]
+
     def test_z01_pull_to_refresh_on_phone(self):
         ctx = self.browser.new_context(viewport={"width": 390, "height": 844}, user_agent=HUMAN_UA,
                                        has_touch=True, is_mobile=True, storage_state=self.ctx.storage_state())

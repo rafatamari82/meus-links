@@ -50,7 +50,7 @@ export async function refreshVideos(c, key, ids, fetcher = c.env.__ytFetch || fe
       return c.db.prepare(
         `insert into yt_videos (id, title, channel, thumb, views, likes, comments, published_at, fetched_at) values (?,?,?,?,?,?,?,?,?)
          on conflict(id) do update set title = excluded.title, channel = excluded.channel, thumb = excluded.thumb, views = excluded.views,
-         likes = excluded.likes, comments = excluded.comments, published_at = excluded.published_at, fetched_at = excluded.fetched_at`,
+         likes = excluded.likes, comments = excluded.comments, published_at = excluded.published_at, fetched_at = excluded.fetched_at, missing = 0`,
       ).bind(v.id, String(sn.title || "").slice(0, 200), String(sn.channelTitle || "").slice(0, 120), thumb,
         Number(st.viewCount) || 0, Number(st.likeCount) || 0, Number(st.commentCount) || 0, sn.publishedAt || null, ts);
     });
@@ -82,7 +82,7 @@ export async function videosPage(c, extra = {}, status = 200) {
   const range = readRange(c.url.searchParams, "7d");
   const key = await apiKey(c, s);
   const links = (await c.db.prepare(
-    "select l.id, l.title, l.slashtag, l.video_id, d.full_name as host from links l join domains d on d.id = l.domain_id where l.user_id = ? and l.track_source = 'youtube' order by l.created_at desc",
+    "select l.id, l.title, l.slashtag, l.video_id, d.full_name as host from links l join domains d on d.id = l.domain_id where l.user_id = ? and (l.track_source = 'youtube' or l.video_id is not null) and coalesce(l.video_hidden, 0) = 0 order by l.created_at desc",
   ).bind(c.user.id).all()).results;
   const ids = [...new Set(links.map((l) => l.video_id).filter(Boolean))];
   let ytError = "";
@@ -128,6 +128,13 @@ export async function videosPost(c) {
   if (action === "key-remove") {
     await setSetting(c.db, "yt_key", "");
     c.flash("success", "Chave do YouTube removida.");
+    return c.redirect("/videos");
+  }
+  if (action === "remove") {
+    const id = String(f.get("link") || "");
+    const r = await c.db.prepare("update links set video_id = null, video_hidden = 1, updated_at = ? where id = ? and user_id = ?")
+      .bind(new Date().toISOString().replace(/\.\d{3}Z$/, "Z"), id, c.user.id).run();
+    c.flash(r.meta?.changes ? "success" : "error", r.meta?.changes ? "Vídeo removido da lista. O link continua funcionando normalmente." : "Esse link não existe mais.");
     return c.redirect("/videos");
   }
   if (action === "refresh") {
@@ -197,6 +204,10 @@ ${rows.length ? html`
         ${perK != null ? html`<span title="Faturamento total dividido pelas views, vezes mil"><strong>${m(perK)}</strong> por mil views</span>` : ""}
         ${ctr != null ? html`<span title="Cliques totais no link divididos pelas views">${ctr.toFixed(ctr < 1 ? 2 : 1).replace(".", ",")}% clicam no link</span>` : ""}
       </div>
+      <form method="post" action="/videos" class="vid-remove" data-confirm="Remover este vídeo da lista? O link continua funcionando; só sai daqui.">
+        ${csrfField(c)}<input type="hidden" name="action" value="remove"><input type="hidden" name="link" value="${r.id}">
+        <button class="btn btn-ghost btn-xs danger-text" type="submit" aria-label="Remover ${r.video?.title || r.title || r.slashtag} da lista">Remover</button>
+      </form>
     </div>
   </li>`;
 })}</ul>

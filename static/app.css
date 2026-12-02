@@ -670,3 +670,5 @@ html.ptr-on, html.ptr-on body { overscroll-behavior-y: none; }
 .ptr.is-busy svg { display: none; }
 .ptr.is-busy::after { content: ""; width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid currentColor; border-right-color: transparent; animation: ptr-spin .7s linear infinite; }
 @keyframes ptr-spin { to { transform: rotate(360deg); } }
+.vid-remove { margin: 2px 0 0; }
+.vid-remove .btn { padding-left: 0; }
