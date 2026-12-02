@@ -103,6 +103,23 @@ class E2E(unittest.TestCase):
         cell = self.page.get_by_role("link", name=re.compile(rf"^Estatísticas de {slug}:"))
         return int(cell.inner_text())
 
+    def test_z03_verse_of_the_day(self):
+        p = self.page
+        p.goto(self.base + "/results")
+        card = p.locator(".verse-card")
+        expect(card).to_be_visible()
+        expect(card.locator(".verse-ref")).to_contain_text("Bíblia Livre")
+        p.screenshot(path="/tmp/verse.png")
+        # can be turned off in Ajustes
+        p.goto(self.base + "/settings")
+        p.locator("form[action='/settings/verse'] .set-switch").click()
+        expect(p.locator(".toast")).to_contain_text("Versículo do dia desligado")
+        p.goto(self.base + "/results")
+        expect(p.locator(".verse-card")).to_have_count(0)
+        p.goto(self.base + "/settings")
+        p.locator("form[action='/settings/verse'] .set-switch").click()
+        expect(p.locator(".toast")).to_contain_text("Versículo do dia ligado")
+
     def test_z02_remove_video_from_list(self):
         p = self.page
         p.goto(self.base + "/links")

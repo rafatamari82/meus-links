@@ -791,7 +791,7 @@ const PANEL_ROUTES = [
   ["POST", /^\/ip-blocks$/, ipBlockPost],
   ["POST", /^\/push\/sync$/, TR.pushSync],
   ["GET", /^\/settings$/, ST.settingsPage],
-  ["POST", /^\/settings\/(currency|refunds|mute|rate|email|antibot)$/, ST.settingsPost],
+  ["POST", /^\/settings\/(currency|refunds|mute|rate|email|antibot|verse)$/, ST.settingsPost],
   ["GET", /^\/settings\/password$/, (c) => ST.passwordPage(c)],
   ["POST", /^\/settings\/password$/, ST.passwordPost],
   ["GET", /^\/tracking$/, (c) => TR.trackingPage(c)],

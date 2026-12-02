@@ -1,6 +1,7 @@
 // Tracker screens: Resultados, Vendas, Integrações.
 import { csrfField, fieldError, fmtDateTime, html, page, raw } from "./views.js";
 import { countryName } from "./core.js";
+import { VERSE_CREDIT, VERSE_CREDIT_URL, verseOfDay } from "./verses.js";
 
 const flag = (cc) => (/^[A-Z]{2}$/.test(cc || "") ? String.fromCodePoint(...[...cc].map((ch) => 127397 + ch.charCodeAt(0))) : "");
 const place = (cc) => (cc && cc !== "XX" ? `${flag(cc)} ${countryName(cc)}` : "");
@@ -49,6 +50,17 @@ const GOAL = 100_000_00;
 // Level badges sent by the owner (static/badge-*.png).
 const BADGE = { start: "beginner", bronze: "bronze", silver: "silver", gold: "gold", diamond: "diamond" };
 const medal = (tone, name, v) => html`<img class="medal" src="/static/badge-${BADGE[tone]}.png?v=${v}" alt="Selo ${name}">`;
+const spDay = () => new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10);
+
+function verseCard(day) {
+  const v = verseOfDay(day);
+  return html`<figure class="verse-card">
+  <span class="verse-tag">Versículo do dia</span>
+  <blockquote class="verse-text">${v.text}</blockquote>
+  <figcaption class="verse-ref"><strong>${v.ref}</strong> · <a href="${VERSE_CREDIT_URL}" target="_blank" rel="noopener">${VERSE_CREDIT}</a></figcaption>
+</figure>`;
+}
+
 function goalCard(cents, v0) {
   const v = Math.max(0, Math.round(cents));
   const level = [...GOAL_LEVELS].reverse().find((l) => v >= l.at);
@@ -200,6 +212,7 @@ ${empty}
   <div class="m-kpi m-kpi-dark"><p class="m-kpi-label">Vendas</p><p class="m-kpi-value">${tot.sales}</p></div>
   <a class="m-kpi m-kpi-outline m-kpi-link" href="/clicks?${new URLSearchParams(base)}"><p class="m-kpi-label">Cliques</p><p class="m-kpi-value">${linkClicks.toLocaleString("pt-BR")}</p><span class="m-kpi-more">Ver por produto ›</span></a>
 </div>
+${s.verse_on ? verseCard(spDay()) : ""}
 ${goalCard(lifetimeBrl, c.assetVersion)}
 ${networks.length ? html`<div class="net-cards mobile-only">${networks.map((n) => html`
   <a class="net-card" href="/sales?${new URLSearchParams({ ...base, network: n.network })}">
