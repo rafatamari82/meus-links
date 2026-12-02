@@ -803,6 +803,9 @@ class E2E(unittest.TestCase):
         card.click()
         expect(p.locator(".chip-filter")).to_contain_text("Vídeo: bolo de cenoura")
         expect(p.locator(".sale-item, .sales-table-wrap tbody tr").first).to_be_attached()
+        p.goto(self.base + "/links")
+        expect(p.locator(".pills .pill").nth(0)).to_have_text(re.compile(r"^\d+ links?$"))
+        expect(p.locator(".pills .pill").nth(1)).to_have_text(re.compile(r"^\d+ cliques?$"))
         # editing the link shows the video address; a non-YouTube address is refused
         p.goto(self.base + "/links?q=yt-bolo")
         p.get_by_role("link", name="Editar yt-bolo").click()

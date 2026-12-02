@@ -494,9 +494,10 @@ async function linksPage(c) {
   const rows = await listLinks(c, q, domainFilter);
   const sales = await TR.linkSales(c, rows.filter((l) => l.track).map((l) => l.id));
   for (const l of rows) l.sales = sales.get(l.id) || null;
-  const total = (await c.db.prepare("select count(*) as n from links where user_id = ?").bind(c.user.id).first()).n;
+  const tot = await c.db.prepare("select count(*) as n, coalesce(sum(clicks), 0) as clicks from links where user_id = ?").bind(c.user.id).first();
+  const total = tot.n;
   return c.respond(V.linksView(c.view(), {
-    rows, total, q, domainFilter, domains: await userDomains(c), activeDomains: await userDomains(c, true),
+    rows, total, totalClicks: tot.clicks, q, domainFilter, domains: await userDomains(c), activeDomains: await userDomains(c, true),
     newId: c.url.searchParams.get("new"),
   }));
 }
@@ -525,7 +526,7 @@ async function createLink(c) {
   }
   const rows = await listLinks(c);
   return c.respond(V.linksView(c.view(), {
-    rows, total: rows.length, q: "", domainFilter: "", domains: await userDomains(c),
+    rows, total: rows.length, totalClicks: rows.reduce((a, l) => a + (l.clicks || 0), 0), q: "", domainFilter: "", domains: await userDomains(c),
     activeDomains: await userDomains(c, true), newId: null, formValues: values, formErrors: errors, openDrawer: true,
   }), 422);
 }

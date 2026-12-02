@@ -267,7 +267,17 @@ function geoSummary(codes) {
   return list.length <= 3 ? list.join(", ") : `${list.slice(0, 3).join(", ")} e mais ${list.length - 3}`;
 }
 
-export function linksView(c, { rows, total, q, domainFilter, domains, activeDomains, newId,
+// 821 → "821", 27_340 → "27 mil", 1_250 → "1,2 mil", 3_400_000 → "3,4 mi"
+export function compactNum(n) {
+  n = Number(n) || 0;
+  const f = (x) => (x >= 100 ? Math.round(x) : Math.floor(x * 10) / 10).toLocaleString("pt-BR");
+  if (n >= 1e6) return `${f(n / 1e6)} mi`;
+  if (n >= 1e4) return `${Math.floor(n / 1e3).toLocaleString("pt-BR")} mil`;
+  if (n >= 1e3) return `${f(n / 1e3)} mil`;
+  return n.toLocaleString("pt-BR");
+}
+
+export function linksView(c, { rows, total, totalClicks = 0, q, domainFilter, domains, activeDomains, newId,
   formValues = {}, formErrors = {}, openDrawer = false }) {
   const shortUrl = (l) => `${c.scheme}://${l.domain_name}/${l.slashtag}`;
   const filters = total ? html`
@@ -332,7 +342,7 @@ export function linksView(c, { rows, total, q, domainFilter, domains, activeDoma
 
   return page({ ...c, section: "links" }, "Encurtador de Link", html`
 <header class="page-head">
-  <div><h1 class="h-xl">Encurtador de Link</h1><p class="muted">${total} ${total === 1 ? "link" : "links"}</p></div>
+  <div><h1 class="h-xl">Encurtador de Link</h1><p class="pills"><span class="pill">${compactNum(total)} ${total === 1 ? "link" : "links"}</span><span class="pill">${compactNum(totalClicks)} ${totalClicks === 1 ? "clique" : "cliques"}</span></p></div>
   <button class="btn btn-primary" type="button" data-open="new-link">
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     Novo link
