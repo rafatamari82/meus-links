@@ -799,6 +799,7 @@ class E2E(unittest.TestCase):
         expect(card.locator(".stat-value")).to_have_text("1")
         expect(card).to_contain_text("Hoje: 1")
         p.screenshot(path="/tmp/linkstats.png")
+        expect(p.get_by_role("link", name="Voltar para os links")).to_have_attribute("href", "/links")
         card.click()
         expect(p.locator(".chip-filter")).to_contain_text("Vídeo: bolo de cenoura")
         expect(p.locator(".sale-item, .sales-table-wrap tbody tr").first).to_be_attached()

@@ -361,7 +361,7 @@ ${list}
 
 export function editView(c, { link, values, errors, activeDomains }) {
   return page({ ...c, section: "links" }, `Editar ${link.slashtag}`, html`
-<nav class="crumbs"><a href="/links">Encurtador de Link</a> <span aria-hidden="true">/</span> <span>${link.domain_name}/${link.slashtag}</span></nav>
+<a class="back-link" href="/links"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg>Voltar para os links</a>
 <header class="page-head"><h1 class="h-xl">Editar link</h1></header>
 <div class="card pad narrow">
   <p class="muted">Troque o destino quantas vezes quiser. Quem já tem o link, ou um QR impresso, passa a cair no novo endereço.</p>
@@ -391,7 +391,7 @@ export function statsView(c, { link, sales = null, days, peak, today = 0, yester
     return html`<rect x="${i * 10 + 1}" y="${(115 - h).toFixed(1)}" width="8" height="${h > 0 ? h.toFixed(1) : 1}" class="${n ? "bar" : "bar-zero"}"><title>${label}: ${n}</title></rect>`;
   });
   return page({ ...c, section: "links" }, `Cliques em ${link.slashtag}`, html`
-<nav class="crumbs"><a href="/links">Encurtador de Link</a> <span aria-hidden="true">/</span> <span>${link.domain_name}/${link.slashtag}</span></nav>
+<a class="back-link" href="/links"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg>Voltar para os links</a>
 <header class="page-head">
   <div><h1 class="h-xl">${link.title || `${link.domain_name}/${link.slashtag}`}</h1><p class="muted dest-line">→ ${link.destination}</p></div>
   <div class="row-end">
