@@ -377,13 +377,14 @@ ${show.map((k) => html`<section class="card pad plat-setup">
 <div class="plat-bar"><a class="btn btn-primary btn-block" href="/results">Concluir</a></div>`);
 }
 
-export function salesView(c, { s, range, sales, events, network = "", days = {}, today = "" }) {
+export function salesView(c, { s, range, sales, events, network = "", link = null, days = {}, today = "" }) {
   return page({ ...c, section: "sales" }, "Vendas", html`
 <header class="page-head">
   <div><h1 class="h-xl">Vendas</h1><p class="muted">${sales.length} registro(s) · ${RANGE_LABEL[range.preset] || `${ddmm(range.from)} a ${ddmm(range.to)}`}</p></div>
-  ${rangeForm(range, network ? { network } : {})}
+  ${rangeForm(range, { network, link: link?.id })}
 </header>
-${network ? html`<p><a class="chip-filter" href="/sales?${new URLSearchParams({ p: range.preset, ...(range.preset === "custom" ? { from: range.from, to: range.to } : {}) })}">${NETWORKS[network]?.name || network} <span aria-hidden="true">✕</span><span class="sr-only">tirar filtro</span></a></p>` : ""}
+${link ? html`<p><a class="chip-filter" href="/sales?${new URLSearchParams({ p: range.preset, ...(range.preset === "custom" ? { from: range.from, to: range.to } : {}) })}">Link ${link.title || `${link.host}/${link.slashtag}`} <span aria-hidden="true">✕</span><span class="sr-only">tirar filtro</span></a></p>` : ""}
+${network ? html`<p><a class="chip-filter" href="/sales?${new URLSearchParams({ p: range.preset, ...(range.preset === "custom" ? { from: range.from, to: range.to } : {}), ...(link ? { link: link.id } : {}) })}">${NETWORKS[network]?.name || network} <span aria-hidden="true">✕</span><span class="sr-only">tirar filtro</span></a></p>` : ""}
 ${sales.length ? html`<ul class="sale-list" aria-label="Vendas">${sales.map((v) => {
   const neg = v.type === "refund" || v.type === "chargeback";
   const net = NETWORKS[v.network]?.name || v.network;

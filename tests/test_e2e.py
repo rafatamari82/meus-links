@@ -788,6 +788,18 @@ class E2E(unittest.TestCase):
         expect(vid.locator(".vid-stats")).to_contain_text("por mil views")
         expect(vid.locator("img.vid-thumb")).to_have_attribute("src", re.compile(r"i\.ytimg\.com/vi/AbCdEfGhIj1/"))
         p.screenshot(path="/tmp/videos.png", full_page=True)
+        # the short-link list and the link's stats show the sale too
+        p.goto(self.base + "/links?q=yt-bolo")
+        expect(p.locator("tr", has_text="yt-bolo").locator("td[data-label=Vendas]")).to_have_text("1")
+        p.goto(self.base + "/links?q=yt-bolo")
+        p.get_by_role("link", name="Ver estatísticas de yt-bolo").click()
+        card = p.locator(".stat-sales")
+        expect(card.locator(".stat-value")).to_have_text("1")
+        expect(card).to_contain_text("Hoje: 1")
+        p.screenshot(path="/tmp/linkstats.png")
+        card.click()
+        expect(p.locator(".chip-filter")).to_contain_text("Vídeo: bolo de cenoura")
+        expect(p.locator(".sale-item, .sales-table-wrap tbody tr").first).to_be_attached()
         # editing the link shows the video address; a non-YouTube address is refused
         p.goto(self.base + "/links?q=yt-bolo")
         p.get_by_role("link", name="Editar yt-bolo").click()

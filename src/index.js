@@ -492,6 +492,8 @@ async function linksPage(c) {
   const q = (c.url.searchParams.get("q") || "").trim();
   const domainFilter = c.url.searchParams.get("domain") || "";
   const rows = await listLinks(c, q, domainFilter);
+  const sales = await TR.linkSales(c, rows.filter((l) => l.track).map((l) => l.id));
+  for (const l of rows) l.sales = sales.get(l.id) || null;
   const total = (await c.db.prepare("select count(*) as n from links where user_id = ?").bind(c.user.id).first()).n;
   return c.respond(V.linksView(c.view(), {
     rows, total, q, domainFilter, domains: await userDomains(c), activeDomains: await userDomains(c, true),
@@ -629,8 +631,9 @@ async function linkStats(c, id) {
   // the last day of the 30-day window is today (São Paulo time), the one before is yesterday
   const clicksToday = days.length ? days[days.length - 1][1] : 0;
   const clicksYesterday = days.length > 1 ? days[days.length - 2][1] : 0;
+  const sales = (await TR.linkSales(c, [id])).get(id) || null;
   return c.respond(V.statsView(c.view(), {
-    link, days, peak: Math.max(1, ...days.map(([, n]) => n)), refs, bots, blocked, blockedList, ipBlockedHits, myBlocks, robotsBlocked, vpnBlocked, robots, last30, today: clicksToday, yesterday: clicksYesterday, countries, devices, systems,
+    link, sales, days, peak: Math.max(1, ...days.map(([, n]) => n)), refs, bots, blocked, blockedList, ipBlockedHits, myBlocks, robotsBlocked, vpnBlocked, robots, last30, today: clicksToday, yesterday: clicksYesterday, countries, devices, systems,
   }));
 }
 

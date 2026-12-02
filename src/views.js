@@ -1,6 +1,6 @@
 // HTML views. Every interpolated value is escaped unless wrapped in raw().
 import { countryName, countryOptions } from "./core.js";
-import { LINK_SOURCES, NETWORKS, SOURCES } from "./tracker.js";
+import { fmtMoney, LINK_SOURCES, NETWORKS, SOURCES } from "./tracker.js";
 
 class Raw {
   constructor(s) { this.s = s; }
@@ -288,7 +288,7 @@ export function linksView(c, { rows, total, q, domainFilter, domains, activeDoma
     list = html`
 <div class="card table-wrap">
 <table class="links-table">
-  <thead><tr><th scope="col">Link</th><th scope="col">Destino</th><th scope="col" class="num">Cliques</th><th scope="col">Criado</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead>
+  <thead><tr><th scope="col">Link</th><th scope="col">Destino</th><th scope="col" class="num">Cliques</th><th scope="col" class="num">Vendas</th><th scope="col">Criado</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead>
   <tbody>
   ${rows.map((l) => html`
     <tr class="${l.id === newId ? "is-new" : ""}" data-link-id="${l.id}">
@@ -303,6 +303,7 @@ export function linksView(c, { rows, total, q, domainFilter, domains, activeDoma
       </td>
       <td data-label="Destino" class="dest"><span title="${l.destination}">${l.destination}</span></td>
       <td data-label="Cliques" class="num"><a href="/links/${l.id}" aria-label="Estatísticas de ${l.slashtag}: ${l.clicks} cliques">${l.clicks}</a></td>
+      <td data-label="Vendas" class="num">${l.track ? html`<a href="/links/${l.id}" class="${l.sales?.sales ? "sales-pos" : "muted"}" aria-label="Vendas de ${l.slashtag}: ${l.sales?.sales || 0}">${l.sales?.sales || 0}</a>` : html`<span class="muted" title="Ligue Rastrear vendas no link para contar vendas">—</span>`}</td>
       <td data-label="Criado" class="nowrap">${fmtDate(l.created_at)}</td>
       <td class="actions-cell"><div class="actions">
         <a class="btn btn-secondary btn-xs" href="/links/${l.id}" aria-label="Ver estatísticas de ${l.slashtag}">
@@ -382,7 +383,7 @@ function breakdownCard(title, rows, total) {
 </section>`;
 }
 
-export function statsView(c, { link, days, peak, today = 0, yesterday = 0, refs, bots, blocked = 0, blockedList = [], ipBlockedHits = 0, myBlocks = new Set(), robotsBlocked = 0, vpnBlocked = 0, robots = [], last30, countries = [], devices = [], systems = [] }) {
+export function statsView(c, { link, sales = null, days, peak, today = 0, yesterday = 0, refs, bots, blocked = 0, blockedList = [], ipBlockedHits = 0, myBlocks = new Set(), robotsBlocked = 0, vpnBlocked = 0, robots = [], last30, countries = [], devices = [], systems = [] }) {
   const su = `${c.scheme}://${link.domain_name}/${link.slashtag}`;
   const bars = days.map(([label, n], i) => {
     const h = n ? (n / peak) * 110 : 0;
@@ -402,6 +403,11 @@ export function statsView(c, { link, days, peak, today = 0, yesterday = 0, refs,
   <div class="card pad stat"><p class="stat-label">Cliques no total</p><p class="stat-value">${link.clicks}</p></div>
   <div class="card pad stat"><p class="stat-label">Últimos 30 dias</p><p class="stat-value">${last30}</p></div>
   <div class="card pad stat"><p class="stat-label">Último clique</p><p class="stat-value stat-small">${fmtDateTime(link.last_click_at)}</p></div>
+  ${link.track ? html`<a class="card pad stat stat-sales" href="/sales?p=all&amp;link=${link.id}">
+    <p class="stat-label">Vendas</p><p class="stat-value">${sales?.sales || 0}</p>
+    <p class="hint">${sales ? html`<strong>${fmtMoney(sales.revenue, sales.currency)}</strong><br>Hoje: ${sales.today} · Ontem: ${sales.yesterday}` : "Nenhuma venda por este link ainda"}</p></a>`
+  : html`<div class="card pad stat"><p class="stat-label">Vendas</p><p class="stat-value stat-small">—</p>
+    <p class="hint">Para contar vendas, ligue “Rastrear vendas” em <a href="/links/${link.id}/edit">Editar</a>.</p></div>`}
 </div>
 <section class="card pad">
   <h2 class="h-lg">Cliques por dia</h2>

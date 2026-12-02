@@ -792,11 +792,15 @@ export async function salesPage(c) {
   const s = ratesLater(c, await getSettings(c.db));
   const range = readRange(c.url.searchParams);
   const network = T.NETWORKS[c.url.searchParams.get("network")] ? c.url.searchParams.get("network") : "";
+  const linkId = c.url.searchParams.get("link") || "";
+  const link = linkId ? await c.db.prepare(
+    "select l.id, l.title, l.slashtag, d.full_name as host from links l join domains d on d.id = l.domain_id where l.id = ? and l.user_id = ?",
+  ).bind(linkId, c.user.id).first() : null;
   const [sales, events, dayRows] = (await c.db.batch([
     c.db.prepare(
       `select v.*, k.source, k.campaign, k.ad, k.keyword, coalesce(k.country, v.country) as country from tk_conversions v left join tk_clicks k on k.id = v.click_id
-       where v.at >= ? and v.at < ?${network ? " and v.network = ?" : ""} order by v.at desc limit 300`,
-    ).bind(range.start, range.end, ...(network ? [network] : [])),
+       where v.at >= ? and v.at < ?${network ? " and v.network = ?" : ""}${link ? " and k.link_id = ?" : ""} order by v.at desc limit 300`,
+    ).bind(range.start, range.end, ...(network ? [network] : []), ...(link ? [link.id] : [])),
     c.db.prepare("select * from tk_events order by id desc limit 40"),
     // per-day totals (all networks), like "Vendas hoje" and "Faturamento hoje" in the sale e-mail
     c.db.prepare(
@@ -811,7 +815,7 @@ export async function salesPage(c) {
     x.revenue += sumRev(r.type, T.convert(r.cents || 0, r.currency, s.currency, s));
   }
   for (const v of sales) v.day = new Date(Date.parse(v.at) - SP_OFFSET_H * 36e5).toISOString().slice(0, 10);
-  return c.respond(TV.salesView(c.view(), { s, range, sales, events, network, days, today: spToday() }));
+  return c.respond(TV.salesView(c.view(), { s, range, sales, events, network, link, days, today: spToday() }));
 }
 
 export async function integrationsPage(c, extra = {}, status = 200) {
@@ -1016,4 +1020,36 @@ export async function clicksPage(c) {
      group by l.id order by n desc limit 200`,
   ).bind(range.start, range.end, c.user.id).all()).results;
   return c.respond(TV.clicksView(c.view(), { range, rows }));
+}
+
+/**
+ * Sales that came through each short link (the sale's click id points at the link).
+ * Returns Map(linkId -> { sales, today, yesterday, revenue, currency }); revenue in the owner's currency, refunds subtracted.
+ */
+export async function linkSales(c, linkIds) {
+  const out = new Map();
+  if (!linkIds.length) return out;
+  const s = await getSettings(c.db);
+  const ph = linkIds.map(() => "?").join(",");
+  const today = utcStart(spToday());
+  const yesterday = utcStart(addDays(spToday(), -1));
+  const rows = (await c.db.prepare(
+    `select k.link_id, v.type, v.currency, sum(v.amount_cents) as cents, count(*) as n,
+       sum(case when v.at >= ? then 1 else 0 end) as n_today,
+       sum(case when v.at >= ? and v.at < ? then 1 else 0 end) as n_yday
+     from tk_conversions v join tk_clicks k on k.id = v.click_id
+     where k.link_id in (${ph}) group by k.link_id, v.type, v.currency`,
+  ).bind(today, yesterday, today, ...linkIds).all()).results;
+  for (const r of rows) {
+    const x = out.get(r.link_id) || { sales: 0, today: 0, yesterday: 0, revenue: 0, currency: s.currency };
+    const cents = T.convert(r.cents || 0, r.currency, s.currency, s);
+    x.revenue += sumRev(r.type, cents);
+    if (r.type === "sale" || r.type === "upsell") {
+      x.sales += r.n;
+      x.today += r.n_today;
+      x.yesterday += r.n_yday;
+    }
+    out.set(r.link_id, x);
+  }
+  return out;
 }

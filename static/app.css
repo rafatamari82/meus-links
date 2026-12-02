@@ -672,3 +672,6 @@ html.ptr-on, html.ptr-on body { overscroll-behavior-y: none; }
 @keyframes ptr-spin { to { transform: rotate(360deg); } }
 .vid-remove { margin: 2px 0 0; }
 .vid-remove .btn { padding-left: 0; }
+a.stat-sales { color: var(--color-text); text-decoration: none; }
+a.stat-sales:hover { border-color: var(--color-accent); }
+.sales-pos { color: var(--color-success); font-weight: 700; }
