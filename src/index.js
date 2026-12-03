@@ -291,20 +291,22 @@ async function serveShort(c, slashtag) {
     } catch { /* no referrer */ }
     const ts = now();
     const { device, os } = core.parseDevice(ua);
-    // Where a visit came from (IP, city, network) is kept only for robots, VPNs and visits stopped by the
-    // country rule; the IP of people who get through is never stored.
+    // State and city are kept for every visit (for the stats). IP and network only for robots, VPNs and
+    // visits stopped by a rule; the IP of people who get through is never stored.
     const cf = c.req.cf || {};
+    const place = {
+      city: (cf.city || c.req.headers.get("X-Test-City") || "").slice(0, 80) || null,
+      region: (cf.region || c.req.headers.get("X-Test-Region") || "").slice(0, 80) || null,
+    };
     const rob = bot || blockVpn || !allowed ? {
       ip: (c.req.headers.get("CF-Connecting-IP") || "").slice(0, 64) || null,
-      city: (cf.city || c.req.headers.get("X-Test-City") || "").slice(0, 80) || null,
-      region: (cf.region || "").slice(0, 80) || null,
       asn: Number(cf.asn || c.req.headers.get("X-Test-ASN")) || null,
       org: (cf.asOrganization || c.req.headers.get("X-Test-Org") || "").slice(0, 120) || null,
     } : {};
     const writes = [db.prepare(
       "insert into clicks (link_id, at, referrer_host, user_agent, is_bot, country, device, os, blocked, ip, city, region, asn, as_org) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
     ).bind(link.id, ts, ref, ua, bot ? 1 : 0, country, device, os, blockBot ? 2 : blockVpn ? 3 : blockIp ? 4 : allowed ? 0 : 1,
-      rob.ip ?? null, rob.city ?? null, rob.region ?? null, rob.asn ?? null, rob.org ?? null)];
+      rob.ip ?? null, place.city, place.region, rob.asn ?? null, rob.org ?? null)];
     if (!bot && allowed) {
       writes.push(db.prepare("update links set clicks = clicks + 1, last_click_at = ? where id = ?").bind(ts, link.id));
       if (link.track) {
@@ -628,13 +630,18 @@ async function linkStats(c, id) {
   const countries = (await breakdown("country")).map((r) => ({ label: core.countryName(r.k), n: r.n }));
   const devices = (await breakdown("device")).map((r) => ({ label: core.DEVICE_LABELS[r.k] || "Desconhecido", n: r.n }));
   const systems = (await breakdown("os")).map((r) => ({ label: r.k || "Desconhecido", n: r.n }));
+  const [states, cities] = (await c.db.batch([
+    c.db.prepare("select region as label, country, count(*) as n from clicks where link_id = ? and is_bot = 0 and blocked = 0 and region is not null group by region, country order by n desc limit 10").bind(id),
+    c.db.prepare("select city, region, count(*) as n from clicks where link_id = ? and is_bot = 0 and blocked = 0 and city is not null group by city, region order by n desc limit 10").bind(id),
+  ])).map((r) => r.results);
+  const placed = (await c.db.prepare("select count(*) as n from clicks where link_id = ? and is_bot = 0 and blocked = 0 and (city is not null or region is not null)").bind(id).first()).n;
   const last30 = days.reduce((a, [, n]) => a + n, 0);
   // the last day of the 30-day window is today (São Paulo time), the one before is yesterday
   const clicksToday = days.length ? days[days.length - 1][1] : 0;
   const clicksYesterday = days.length > 1 ? days[days.length - 2][1] : 0;
   const sales = (await TR.linkSales(c, [id])).get(id) || null;
   return c.respond(V.statsView(c.view(), {
-    link, sales, days, peak: Math.max(1, ...days.map(([, n]) => n)), refs, bots, blocked, blockedList, ipBlockedHits, myBlocks, robotsBlocked, vpnBlocked, robots, last30, today: clicksToday, yesterday: clicksYesterday, countries, devices, systems,
+    link, sales, days, peak: Math.max(1, ...days.map(([, n]) => n)), refs, bots, blocked, blockedList, ipBlockedHits, myBlocks, robotsBlocked, vpnBlocked, robots, last30, today: clicksToday, yesterday: clicksYesterday, countries, devices, systems, states, cities: cities.map((r) => ({ label: r.region ? `${r.city} · ${r.region}` : r.city, n: r.n })), placed,
   }));
 }
 

@@ -103,6 +103,23 @@ class E2E(unittest.TestCase):
         cell = self.page.get_by_role("link", name=re.compile(rf"^Estatísticas de {slug}:"))
         return int(cell.inner_text())
 
+    def test_z04_state_and_city_in_link_stats(self):
+        p = self.page
+        self.create("https://example.com/lugar", slug="lugar")
+        for city, region in (("Campinas", "São Paulo"), ("Campinas", "São Paulo"), ("Curitiba", "Paraná")):
+            r = p.request.get(self.base + "/lugar", max_redirects=0,
+                              headers={"User-Agent": HUMAN_UA, "X-Test-City": city, "X-Test-Region": region, "CF-IPCountry": "BR"})
+            self.assertEqual(r.status, 302)
+        p.goto(self.base + "/links?q=lugar")
+        p.get_by_role("link", name="Ver estatísticas de lugar").click()
+        states = p.locator("section", has=p.get_by_role("heading", name="Estados"))
+        expect(states.locator("tr").first).to_contain_text("São Paulo")
+        expect(states.locator("tr").first).to_contain_text("67%")
+        cities = p.locator("section", has=p.get_by_role("heading", name="Cidades"))
+        expect(cities.locator("tr").first).to_contain_text("Campinas · São Paulo")
+        expect(cities).to_contain_text("Curitiba · Paraná")
+        p.screenshot(path="/tmp/places.png", full_page=True)
+
     def test_z03_verse_of_the_day(self):
         p = self.page
         p.goto(self.base + "/results")

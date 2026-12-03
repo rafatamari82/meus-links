@@ -386,15 +386,15 @@ export function editView(c, { link, values, errors, activeDomains }) {
 </div>`);
 }
 
-function breakdownCard(title, rows, total) {
+function breakdownCard(title, rows, total, note = "") {
   return html`<section class="card pad">
-  <h2 class="h-lg">${title}</h2>
+  <h2 class="h-lg">${title}</h2>${note ? html`<p class="hint">${note}</p>` : ""}
   ${rows.length ? html`<table class="simple"><tbody>${rows.map((r) => html`<tr><td>${r.label}</td><td class="num">${r.n}</td><td class="num muted">${total ? Math.round((r.n / total) * 100) : 0}%</td></tr>`)}</tbody></table>`
     : html`<p class="muted">Nada ainda.</p>`}
 </section>`;
 }
 
-export function statsView(c, { link, sales = null, days, peak, today = 0, yesterday = 0, refs, bots, blocked = 0, blockedList = [], ipBlockedHits = 0, myBlocks = new Set(), robotsBlocked = 0, vpnBlocked = 0, robots = [], last30, countries = [], devices = [], systems = [] }) {
+export function statsView(c, { link, sales = null, days, peak, today = 0, yesterday = 0, refs, bots, blocked = 0, blockedList = [], ipBlockedHits = 0, myBlocks = new Set(), robotsBlocked = 0, vpnBlocked = 0, robots = [], last30, countries = [], devices = [], systems = [], states = [], cities = [], placed = 0 }) {
   const su = `${c.scheme}://${link.domain_name}/${link.slashtag}`;
   const bars = days.map(([label, n], i) => {
     const h = n ? (n / peak) * 110 : 0;
@@ -432,6 +432,10 @@ export function statsView(c, { link, sales = null, days, peak, today = 0, yester
   ${breakdownCard("Países", countries, link.clicks)}
   ${breakdownCard("Aparelho", devices, link.clicks)}
   ${breakdownCard("Sistema", systems, link.clicks)}
+</div>
+<div class="stats-grid stats-grid-2">
+  ${breakdownCard("Estados", states, placed, "O estado e a cidade passaram a ser registrados em 03/12/2026; cliques anteriores não entram aqui.")}
+  ${breakdownCard("Cidades", cities, placed, "Cidade aproximada, pela rede de internet de quem clicou.")}
 </div>
 <section class="card pad">
   <h2 class="h-lg">De onde vieram</h2>

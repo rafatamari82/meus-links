@@ -702,3 +702,4 @@ a.stat-sales:hover { border-color: var(--color-accent); }
 .verse-ref strong { color: var(--color-text); font-size: var(--text-sm); }
 .verse-ref a { color: var(--color-text-muted); }
 @media (max-width: 760px) { .verse-card { padding: var(--space-3) var(--space-4); } .verse-text { font-size: 16px; } }
+.stats-grid-2 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
