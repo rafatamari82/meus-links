@@ -9,10 +9,12 @@
       live("Link copiado");
       if (!btn) return;
       btn.classList.add("is-done");
-      if (btn.classList.contains("lm-icon")) {
-        var tip = btn.getAttribute("title");
-        btn.setAttribute("title", "Copiado!");
-        setTimeout(function () { btn.setAttribute("title", tip); btn.classList.remove("is-done"); }, 2000);
+      if (btn.hasAttribute("data-tip")) {
+        btn.classList.remove("is-done");
+        btn.setAttribute("data-tip", "Copiado!");
+        btn.classList.add("tip-show");
+        clearTimeout(btn._tipT);
+        btn._tipT = setTimeout(function () { btn.setAttribute("data-tip", "Copiar"); btn.classList.remove("tip-show"); }, 1600);
         return;
       }
       var old = btn.textContent;

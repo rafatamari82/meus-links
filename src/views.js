@@ -329,12 +329,12 @@ ${q || domainFilter ? html`<p class="lm-clear"><a href="/links">Limpar busca</a>
       <td class="lm-short-cell"><div class="lm-short">
         <a class="short-url" href="${shortUrl(l)}" target="_blank" rel="noopener">${l.domain_name}/${l.slashtag}</a>
         <span class="lm-icons">
-          <a class="lm-icon" href="/links/${l.id}" aria-label="Ver estatísticas de ${l.slashtag}" title="Estatísticas">${raw(LM_ICON.stats)}</a>
-          <button class="lm-icon" type="button" data-copy="${shortUrl(l)}" aria-label="Copiar ${l.domain_name}/${l.slashtag}" title="Copiar">${raw(LM_ICON.copy)}</button>
-          <a class="lm-icon" href="/links/${l.id}/edit" aria-label="Editar ${l.slashtag}" title="Editar">${raw(LM_ICON.edit)}</a>
+          <a class="lm-icon" href="/links/${l.id}" aria-label="Ver estatísticas de ${l.slashtag}" data-tip="Estatísticas">${raw(LM_ICON.stats)}</a>
+          <button class="lm-icon" type="button" data-copy="${shortUrl(l)}" aria-label="Copiar ${l.domain_name}/${l.slashtag}" data-tip="Copiar">${raw(LM_ICON.copy)}</button>
+          <a class="lm-icon" href="/links/${l.id}/edit" aria-label="Editar ${l.slashtag}" data-tip="Editar">${raw(LM_ICON.edit)}</a>
           <form method="post" action="/links/${l.id}/delete" data-confirm="Apagar ${l.domain_name}/${l.slashtag}? Quem clicar nele vai ver “link não encontrado”.">
             ${csrfField(c)}
-            <button class="lm-icon" type="submit" aria-label="Apagar ${l.slashtag}" title="Apagar">${raw(LM_ICON.del)}</button>
+            <button class="lm-icon" type="submit" aria-label="Apagar ${l.slashtag}" data-tip="Apagar">${raw(LM_ICON.del)}</button>
           </form>
         </span>
       </div></td>

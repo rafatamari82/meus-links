@@ -211,7 +211,7 @@ class E2E(unittest.TestCase):
         self.create("loja.exemplo.com/produto?ref=bio", "promo", "Promo bio")
         p = self.page
         expect(p.locator("tr.is-new")).to_contain_text("localhost/promo")
-        expect(p.locator("tr.is-new").get_by_role("button", name=re.compile("Cop"))).to_have_attribute("title", "Copiado!")
+        expect(p.locator("tr.is-new").get_by_role("button", name=re.compile("Cop"))).to_have_attribute("data-tip", "Copiado!")
         status, loc = self.hit(self.base + "/promo?utm_source=ig")
         self.assertEqual(status, 302)
         self.assertEqual(loc, "https://loja.exemplo.com/produto?ref=bio&utm_source=ig")

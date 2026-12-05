@@ -708,7 +708,7 @@ a.stat-sales:hover { border-color: var(--color-accent); }
 .lm-table th { text-transform: none; letter-spacing: 0; font-size: var(--text-sm); font-weight: 500; padding: var(--space-4); }
 .lm-table tbody tr:nth-child(even) { background: #f5f6f8; }
 .lm-table tbody tr:hover { background: #eef2f7; }
-.lm-table td { padding: var(--space-3) var(--space-4); }
+.lm-table td { padding: 6px var(--space-4); }
 .lm-main { min-width: 0; overflow: hidden; }
 .lm-title { display: block; font-weight: 700; font-size: var(--text-base); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text); text-decoration: none; }
 .lm-title:hover { text-decoration: underline; }
@@ -723,13 +723,12 @@ a.stat-sales:hover { border-color: var(--color-accent); }
   .lm-c-num { width: 92px; }
   .lm-c-short { width: 42%; }
 }
-.lm-short { display: flex; align-items: center; gap: var(--space-2); min-width: 0; padding: 6px 8px 6px var(--space-4); background: #fff; border: 1px solid var(--color-border); border-radius: 8px; }
+.lm-short { display: flex; align-items: center; gap: var(--space-2); min-width: 0; padding: 2px 6px 2px var(--space-4); background: #fff; border: 1px solid var(--color-border); border-radius: 8px; }
 .lm-short .short-url { flex: 1 1 auto; font-weight: 400; color: var(--color-text); font-size: var(--text-base); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
 .lm-icons { display: inline-flex; align-items: center; gap: 2px; flex: none; }
 .lm-icons form { display: inline-flex; margin: 0; }
 .lm-icon { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: none; color: var(--color-text); border-radius: 6px; cursor: pointer; }
 .lm-icon:hover { background: var(--color-surface); }
-.lm-icon.is-done { color: var(--color-success); }
 .lm-icon:focus-visible { outline: 3px solid var(--color-focus, #0c7aa3); outline-offset: 0; }
 @media (max-width: 760px) {
   .lm-h1 { font-size: 26px; }
@@ -748,3 +747,9 @@ a.stat-sales:hover { border-color: var(--color-accent); }
   .lm-short { padding-left: var(--space-3); }
 }
 @media (max-width: 760px) { .lm-table td { padding-left: 0; padding-right: 0; } .lm-table td.lm-num { padding-right: var(--space-4); } }
+.lm-table th { padding-top: var(--space-3); padding-bottom: var(--space-3); }
+.lm-dest { margin-top: 0; }
+.lm-icon { position: relative; }
+.lm-icon[data-tip]::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); padding: 6px 12px; border-radius: 8px; background: #fff; color: var(--color-text); border: 1px solid var(--color-border); box-shadow: 0 2px 8px rgba(0,0,0,.12); font-size: var(--text-sm); font-weight: 500; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .12s; z-index: 5; }
+.lm-icon[data-tip]:hover::after, .lm-icon[data-tip]:focus-visible::after, .lm-icon.tip-show::after { opacity: 1; }
+.lm-icon:hover { background: #eef1f5; }
