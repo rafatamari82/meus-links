@@ -294,11 +294,6 @@ export function linksView(c, { rows, total, totalClicks = 0, q, domainFilter, do
   ${total ? html`<form class="lm-search" method="get" role="search">
     <label class="sr-only" for="q">Buscar links</label>
     <input id="q" name="q" type="search" placeholder="Procure um link pelo título, link original ou final do link…" value="${q}">
-    ${domains.length > 1 ? html`<label class="sr-only" for="domain">Filtrar por domínio</label>
-    <select id="domain" name="domain" data-autosubmit>
-      <option value="">Todos os domínios</option>
-      ${domains.map((d) => html`<option value="${d.id}" ${d.id === domainFilter ? raw("selected") : ""}>${d.full_name}</option>`)}
-    </select>` : ""}
     <button class="lm-search-btn" type="submit" aria-label="Buscar">${raw(LM_ICON.search)}</button>
   </form>` : html`<div class="lm-search"></div>`}
   <button class="btn btn-dark lm-new" type="button" data-open="new-link">${raw(LM_ICON.plus)}Criar URL encurtada</button>
