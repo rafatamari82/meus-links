@@ -797,6 +797,7 @@ const PANEL_ROUTES = [
   ["POST", /^\/sales\/([\w-]+)\/delete$/, TR.deleteSale],
   ["POST", /^\/ip-blocks$/, ipBlockPost],
   ["POST", /^\/push\/sync$/, TR.pushSync],
+  ["GET", /^\/push\/key$/, TR.pushKey],
   ["GET", /^\/settings$/, ST.settingsPage],
   ["POST", /^\/settings\/(currency|refunds|mute|rate|email|antibot|verse)$/, ST.settingsPost],
   ["GET", /^\/settings\/password$/, (c) => ST.passwordPage(c)],

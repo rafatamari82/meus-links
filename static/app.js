@@ -198,9 +198,15 @@
     if (!tok || !("serviceWorker" in navigator) || !("PushManager" in window) || !window.Notification || Notification.permission !== "granted") return;
     var last = 0;
     try { last = Number(localStorage.getItem("pushSyncAt") || 0); } catch (e) {}
-    if (Date.now() - last < 6 * 3600 * 1000) return;
+    if (Date.now() - last < 20 * 60 * 1000) return;
     navigator.serviceWorker.ready.then(function (reg) {
-      return reg.pushManager.getSubscription();
+      return reg.pushManager.getSubscription().then(function (sub) {
+        if (sub) return sub;
+        // Notifications are allowed but the phone lost its sign-up (iOS does this): sign up again.
+        return fetch("/push/key", { credentials: "same-origin" }).then(function (r) { return r.ok ? r.text() : null; }).then(function (key) {
+          return key ? reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key.trim()) }) : null;
+        });
+      });
     }).then(function (sub) {
       if (!sub) return;
       var j = sub.toJSON(), body = new URLSearchParams();

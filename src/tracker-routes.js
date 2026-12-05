@@ -982,6 +982,12 @@ const validSub = (endpoint, p256dh, auth) =>
   /^https:\/\/\S{10,1000}$/.test(endpoint) && /^[\w-]{80,100}$/.test(p256dh) && /^[\w-]{16,30}$/.test(auth);
 
 /** The app, opened on a phone that already allowed notifications, re-sends its current push address (silent). */
+/** The public VAPID key, so the app can sign the phone up again on its own when the browser dropped it. */
+export async function pushKey(c) {
+  const s = await getSettings(c.db);
+  return new Response(s.vapid.publicKey, { headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" } });
+}
+
 export async function pushSync(c) {
   const f = await c.form();
   const endpoint = String(f.get("endpoint") || ""), p256dh = String(f.get("p256dh") || ""), auth = String(f.get("auth") || "");
