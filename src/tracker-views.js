@@ -385,7 +385,7 @@ ${show.map((k) => html`<section class="card pad plat-setup">
   <h2 class="h-md">${netBrand(k, c.assetVersion)}</h2>
   <div class="copy-row"><input value="${pb(k)}" readonly aria-label="URL de postback ${NETWORKS[k].name}" spellcheck="false"><button class="btn btn-secondary btn-sm" type="button" data-copy="${pb(k)}">Copiar</button></div>
   <p class="hint">${WHERE[k] || ""}</p>
-  <p class="hint">No link do anúncio: abra o link no Encurtador, ligue <strong>Rastrear vendas</strong> e escolha ${NETWORKS[k].name}.</p>
+  <p class="hint">No link do anúncio: abra o link no Gerenciador de Links, ligue <strong>Rastrear vendas</strong> e escolha ${NETWORKS[k].name}.</p>
 </section>`)}
 <div class="plat-bar"><a class="btn btn-primary btn-block" href="/results">Concluir</a></div>`);
 }

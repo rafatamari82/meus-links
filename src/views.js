@@ -65,7 +65,7 @@ export function page(c, title, body) {
   <aside class="sidebar" aria-label="Navegação">
     ${c.section === "results" ? html`<span class="topbar-title" aria-hidden="true">Dashboard</span>` : ""}
     <a class="brand ${c.section === "results" ? "brand-dash" : ""}" href="/results">${ICON}<span class="brand-name">Gringa Ads</span><img class="brand-wordmark" src="/static/gr-wordmark.png?v=${c.assetVersion}" alt="Gringa Ads"></a>
-    <nav>${nav("/results", "Resumo", c.section === "results", TAB_ICONS.home)}${nav("/sales", "Vendas", c.section === "sales", TAB_ICONS.list)}${nav("/links", "Encurtador de Link", c.section === "links", TAB_ICONS.link)}${nav("/videos", "Vídeos", c.section === "videos", TAB_ICONS.play)}${nav("/tracking", "Trackeamento", c.section === "tracking", TAB_ICONS.target)}${nav("/integrations", "Avisos e moeda", c.section === "integrations", TAB_ICONS.bell)}${nav("/domains", "Domínios", c.section === "domains", TAB_ICONS.globe)}${nav("/settings", "Ajustes", c.section === "settings", TAB_ICONS.gear)}</nav>
+    <nav>${nav("/results", "Resumo", c.section === "results", TAB_ICONS.home)}${nav("/sales", "Vendas", c.section === "sales", TAB_ICONS.list)}${nav("/links", "Gerenciador de Links", c.section === "links", TAB_ICONS.link)}${nav("/videos", "Vídeos", c.section === "videos", TAB_ICONS.play)}${nav("/tracking", "Trackeamento", c.section === "tracking", TAB_ICONS.target)}${nav("/integrations", "Avisos e moeda", c.section === "integrations", TAB_ICONS.bell)}${nav("/domains", "Domínios", c.section === "domains", TAB_ICONS.globe)}${nav("/settings", "Ajustes", c.section === "settings", TAB_ICONS.gear)}</nav>
     <form method="post" action="/logout" class="sidebar-foot">${csrfField(c)}<button class="btn btn-ghost btn-sm" type="submit">Sair</button></form>
   </aside>
   <main class="main" id="main">${flashes(c)}${body}</main>
@@ -277,54 +277,66 @@ export function compactNum(n) {
   return n.toLocaleString("pt-BR");
 }
 
+const LM_ICON = {
+  search: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  copy: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',
+  edit: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/><path d="m14.5 5.5 3 3"/></svg>',
+  del: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  stats: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+};
+
 export function linksView(c, { rows, total, totalClicks = 0, q, domainFilter, domains, activeDomains, newId,
   formValues = {}, formErrors = {}, openDrawer = false }) {
   const shortUrl = (l) => `${c.scheme}://${l.domain_name}/${l.slashtag}`;
-  const filters = total ? html`
-<form class="filters" method="get" role="search">
-  <label class="sr-only" for="q">Buscar links</label>
-  <input id="q" name="q" type="search" placeholder="Buscar por nome, final ou destino" value="${q}">
-  <label class="sr-only" for="domain">Filtrar por domínio</label>
-  <select id="domain" name="domain" data-autosubmit>
-    <option value="">Todos os domínios</option>
-    ${domains.map((d) => html`<option value="${d.id}" ${d.id === domainFilter ? raw("selected") : ""}>${d.full_name}</option>`)}
-  </select>
-  <button class="btn btn-secondary" type="submit">Buscar</button>
-  ${q || domainFilter ? html`<a class="btn btn-ghost" href="/links">Limpar</a>` : ""}
-</form>` : "";
+  const toolbar = html`
+<div class="card lm-bar">
+  ${total ? html`<form class="lm-search" method="get" role="search">
+    <label class="sr-only" for="q">Buscar links</label>
+    <input id="q" name="q" type="search" placeholder="Procure um link pelo título, link original ou final do link…" value="${q}">
+    ${domains.length > 1 ? html`<label class="sr-only" for="domain">Filtrar por domínio</label>
+    <select id="domain" name="domain" data-autosubmit>
+      <option value="">Todos os domínios</option>
+      ${domains.map((d) => html`<option value="${d.id}" ${d.id === domainFilter ? raw("selected") : ""}>${d.full_name}</option>`)}
+    </select>` : ""}
+    <button class="lm-search-btn" type="submit" aria-label="Buscar">${raw(LM_ICON.search)}</button>
+  </form>` : html`<div class="lm-search"></div>`}
+  <button class="btn btn-dark lm-new" type="button" data-open="new-link">${raw(LM_ICON.plus)}Criar URL encurtada</button>
+</div>
+${q || domainFilter ? html`<p class="lm-clear"><a href="/links">Limpar busca</a></p>` : ""}`;
 
   let list;
   if (rows.length) {
     list = html`
-<div class="card table-wrap">
-<table class="links-table">
-  <thead><tr><th scope="col">Link</th><th scope="col" class="col-dest">Destino</th><th scope="col" class="num">Cliques</th><th scope="col" class="num">Vendas</th><th scope="col" class="col-created">Criado</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead>
+<div class="card table-wrap lm-wrap">
+<table class="links-table lm-table">
+  <colgroup><col><col class="lm-c-num"><col class="lm-c-num"><col class="lm-c-short"></colgroup>
+  <thead><tr><th scope="col">Título / Link original</th><th scope="col" class="num">Cliques</th><th scope="col" class="num">Vendas</th><th scope="col">Link encurtado</th></tr></thead>
   <tbody>
   ${rows.map((l) => html`
     <tr class="${l.id === newId ? "is-new" : ""}" data-link-id="${l.id}">
-      <td data-label="Link">
-        ${l.title ? html`<div class="link-title">${l.title}</div>` : ""}
-        ${l.track ? html`<div class="hint"><span class="badge badge-accent">Rastreado · ${NETWORKS[l.network]?.name || l.network}${l.track_source && l.track_source !== "ads" ? ` · ${SOURCES[l.track_source]}` : ""}</span></div>` : ""}
-        ${l.geo_mode && l.geo_mode !== "off" ? html`<div class="hint">${l.geo_mode === "block" ? "Bloqueado em" : "Só funciona em"} ${geoSummary(l.geo_countries)}${l.block_vpn ? " · sem VPN" : ""}</div>` : l.block_vpn ? html`<div class="hint">Sem VPN</div>` : ""}
-        <div class="short-row">
-          <a class="short-url" href="${shortUrl(l)}" target="_blank" rel="noopener">${l.domain_name}/${l.slashtag}</a>
-          <button class="btn btn-ghost btn-xs" type="button" data-copy="${shortUrl(l)}" aria-label="Copiar ${l.domain_name}/${l.slashtag}">Copiar</button>
-        </div>
-        <div class="hint dest-inline" title="${l.destination}">→ ${l.destination}</div>
+      <td data-label="Link" class="lm-main">
+        <a class="lm-title" href="/links/${l.id}">${l.title || `${l.domain_name}/${l.slashtag}`}</a>
+        <div class="lm-dest" title="${l.destination}">${l.destination}</div>
+        ${l.track || (l.geo_mode && l.geo_mode !== "off") || l.block_vpn ? html`<div class="lm-tags">
+          ${l.track ? html`<span class="badge badge-accent">Rastreado · ${NETWORKS[l.network]?.name || l.network}${l.track_source && l.track_source !== "ads" ? ` · ${SOURCES[l.track_source]}` : ""}</span>` : ""}
+          ${l.geo_mode && l.geo_mode !== "off" ? html`<span class="badge">${l.geo_mode === "block" ? "Bloqueado em" : "Só em"} ${geoSummary(l.geo_countries)}</span>` : ""}
+          ${l.block_vpn ? html`<span class="badge">Sem VPN</span>` : ""}
+        </div>` : ""}
       </td>
-      <td data-label="Destino" class="dest"><span title="${l.destination}">${l.destination}</span></td>
-      <td data-label="Cliques" class="num"><a href="/links/${l.id}" aria-label="Estatísticas de ${l.slashtag}: ${l.clicks} cliques">${l.clicks}</a></td>
-      <td data-label="Vendas" class="num">${l.track ? html`<a href="/links/${l.id}" class="${l.sales?.sales ? "sales-pos" : "muted"}" aria-label="Vendas de ${l.slashtag}: ${l.sales?.sales || 0}">${l.sales?.sales || 0}</a>` : html`<span class="muted" title="Ligue Rastrear vendas no link para contar vendas">—</span>`}</td>
-      <td data-label="Criado" class="nowrap">${fmtDate(l.created_at)}</td>
-      <td class="actions-cell"><div class="actions">
-        <a class="btn btn-secondary btn-xs" href="/links/${l.id}" aria-label="Ver estatísticas de ${l.slashtag}">
-          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          Ver estatísticas</a>
-        <a class="btn btn-secondary btn-xs" href="/links/${l.id}/edit" aria-label="Editar ${l.slashtag}">Editar</a>
-        <form method="post" action="/links/${l.id}/delete" data-confirm="Apagar ${l.domain_name}/${l.slashtag}? Quem clicar nele vai ver “link não encontrado”.">
-          ${csrfField(c)}
-          <button class="btn btn-ghost btn-xs danger-text" type="submit" aria-label="Apagar ${l.slashtag}">Apagar</button>
-        </form>
+      <td data-label="Cliques" class="num lm-num"><a href="/links/${l.id}" aria-label="Estatísticas de ${l.slashtag}: ${l.clicks} cliques">${l.clicks.toLocaleString("pt-BR")}</a></td>
+      <td data-label="Vendas" class="num lm-num">${l.track ? html`<a href="/links/${l.id}" class="${l.sales?.sales ? "sales-pos" : "muted"}" aria-label="Vendas de ${l.slashtag}: ${l.sales?.sales || 0}">${l.sales?.sales || 0}</a>` : html`<span class="muted" title="Ligue Rastrear vendas no link para contar vendas">—</span>`}</td>
+      <td class="lm-short-cell"><div class="lm-short">
+        <a class="short-url" href="${shortUrl(l)}" target="_blank" rel="noopener">${l.domain_name}/${l.slashtag}</a>
+        <span class="lm-icons">
+          <a class="lm-icon" href="/links/${l.id}" aria-label="Ver estatísticas de ${l.slashtag}" title="Estatísticas">${raw(LM_ICON.stats)}</a>
+          <button class="lm-icon" type="button" data-copy="${shortUrl(l)}" aria-label="Copiar ${l.domain_name}/${l.slashtag}" title="Copiar">${raw(LM_ICON.copy)}</button>
+          <a class="lm-icon" href="/links/${l.id}/edit" aria-label="Editar ${l.slashtag}" title="Editar">${raw(LM_ICON.edit)}</a>
+          <form method="post" action="/links/${l.id}/delete" data-confirm="Apagar ${l.domain_name}/${l.slashtag}? Quem clicar nele vai ver “link não encontrado”.">
+            ${csrfField(c)}
+            <button class="lm-icon" type="submit" aria-label="Apagar ${l.slashtag}" title="Apagar">${raw(LM_ICON.del)}</button>
+          </form>
+        </span>
       </div></td>
     </tr>`)}
   </tbody>
@@ -336,25 +348,22 @@ export function linksView(c, { rows, total, totalClicks = 0, q, domainFilter, do
     list = html`<div class="empty card">
   <h2 class="h-lg">Crie seu primeiro link</h2>
   <p class="muted">Cole um endereço longo e receba um link curto no seu domínio. Você pode trocar o destino quando quiser, sem mudar o link.</p>
-  <button class="btn btn-primary" type="button" data-open="new-link">Novo link</button>
 </div>`;
   }
 
-  return page({ ...c, section: "links" }, "Encurtador de Link", html`
-<header class="page-head">
-  <div><h1 class="h-xl">Encurtador de Link</h1><p class="pills"><span class="pill">${compactNum(total)} ${total === 1 ? "link" : "links"}</span><span class="pill">${compactNum(totalClicks)} ${totalClicks === 1 ? "clique" : "cliques"}</span></p></div>
-  <button class="btn btn-primary" type="button" data-open="new-link">
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-    Novo link
-  </button>
+  return page({ ...c, section: "links" }, "Gerenciador de links", html`
+<header class="lm-head">
+  <h1 class="lm-h1">Gerenciador de links</h1>
+  <p class="lm-sub">Diminua o tamanho dos seus links e rastreie suas vendas.</p>
+  <p class="pills"><span class="pill">${compactNum(total)} ${total === 1 ? "link" : "links"}</span><span class="pill">${compactNum(totalClicks)} ${totalClicks === 1 ? "clique" : "cliques"}</span></p>
 </header>
-${filters}
+${toolbar}
 ${list}
 <dialog id="new-link" class="drawer" aria-labelledby="new-link-title" ${openDrawer ? raw("data-open-on-load") : ""}>
   <form method="post" action="/links" class="stack" novalidate>
     ${csrfField(c)}
     <div class="drawer-head">
-      <h2 id="new-link-title" class="h-lg">Novo link</h2>
+      <h2 id="new-link-title" class="h-lg">Criar URL encurtada</h2>
       <button class="btn btn-ghost btn-sm" type="button" data-close aria-label="Fechar">✕</button>
     </div>
     ${formErrors.form ? html`<p class="alert alert-error" role="alert">${formErrors.form}</p>` : ""}

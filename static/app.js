@@ -8,9 +8,15 @@
     var done = function () {
       live("Link copiado");
       if (!btn) return;
+      btn.classList.add("is-done");
+      if (btn.classList.contains("lm-icon")) {
+        var tip = btn.getAttribute("title");
+        btn.setAttribute("title", "Copiado!");
+        setTimeout(function () { btn.setAttribute("title", tip); btn.classList.remove("is-done"); }, 2000);
+        return;
+      }
       var old = btn.textContent;
       btn.textContent = "Copiado";
-      btn.classList.add("is-done");
       setTimeout(function () { btn.textContent = old; btn.classList.remove("is-done"); }, 2000);
     };
     if (navigator.clipboard && window.isSecureContext) {

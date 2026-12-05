@@ -215,7 +215,7 @@ ${hasKey && withVideo ? html`<form method="post" action="/videos" class="vid-foo
 ${hasKey ? html`<form method="post" action="/videos" class="vid-foot">${csrfField(c)}<input type="hidden" name="action" value="key-remove"><button class="btn btn-ghost btn-xs danger-text" type="submit">Remover chave do YouTube</button></form>` : ""}`
   : html`<section class="card pad">
     <h2 class="h-md">Nenhum link de vídeo ainda</h2>
-    <p class="muted">Crie um link no Encurtador para cada vídeo: ligue <strong>Rastrear vendas</strong>, escolha a origem <strong>YouTube</strong> e cole o endereço do vídeo no campo “Vídeo do YouTube”. Coloque esse link na descrição do vídeo.</p>
+    <p class="muted">Crie um link no Gerenciador de Links para cada vídeo: ligue <strong>Rastrear vendas</strong>, escolha a origem <strong>YouTube</strong> e cole o endereço do vídeo no campo “Vídeo do YouTube”. Coloque esse link na descrição do vídeo.</p>
     <a class="btn btn-primary" href="/links">Criar link de vídeo</a></section>`}`);
 }
 

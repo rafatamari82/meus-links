@@ -85,7 +85,7 @@ class E2E(unittest.TestCase):
     def create(self, destination, slug="", title="", domain=None):
         p = self.page
         p.goto(self.base + "/links")
-        p.get_by_role("button", name="Novo link").first.click()
+        p.get_by_role("button", name="Criar URL encurtada").first.click()
         dlg = p.get_by_role("dialog")
         dlg.get_by_label("Destino").fill(destination)
         if domain:
@@ -140,7 +140,7 @@ class E2E(unittest.TestCase):
     def test_z02_remove_video_from_list(self):
         p = self.page
         p.goto(self.base + "/links")
-        p.get_by_role("button", name="Novo link").first.click()
+        p.get_by_role("button", name="Criar URL encurtada").first.click()
         dlg = p.get_by_role("dialog")
         dlg.get_by_label("Destino").fill("https://example.com/vid-remove")
         dlg.get_by_label("Final do link").fill("vidrm")
@@ -211,7 +211,7 @@ class E2E(unittest.TestCase):
         self.create("loja.exemplo.com/produto?ref=bio", "promo", "Promo bio")
         p = self.page
         expect(p.locator("tr.is-new")).to_contain_text("localhost/promo")
-        expect(p.locator("tr.is-new").get_by_role("button", name=re.compile("Cop"))).to_have_text("Copiado")
+        expect(p.locator("tr.is-new").get_by_role("button", name=re.compile("Cop"))).to_have_attribute("title", "Copiado!")
         status, loc = self.hit(self.base + "/promo?utm_source=ig")
         self.assertEqual(status, 302)
         self.assertEqual(loc, "https://loja.exemplo.com/produto?ref=bio&utm_source=ig")
@@ -241,7 +241,7 @@ class E2E(unittest.TestCase):
     def test_f01_e4_double_submit_creates_one(self):
         p = self.page
         p.goto(self.base + "/links")
-        p.get_by_role("button", name="Novo link").first.click()
+        p.get_by_role("button", name="Criar URL encurtada").first.click()
         p.get_by_label("Destino").fill("https://exemplo.com/duplo")
         p.get_by_label("Final do link").fill("duplo")
         p.get_by_role("button", name="Criar link").dblclick()
@@ -252,7 +252,7 @@ class E2E(unittest.TestCase):
     def test_f01_e5_keyboard_only(self):
         p = self.page
         p.goto(self.base + "/links")
-        p.get_by_role("button", name="Novo link").first.focus()
+        p.get_by_role("button", name="Criar URL encurtada").first.focus()
         p.keyboard.press("Enter")
         expect(p.get_by_label("Destino")).to_be_focused()
         p.keyboard.type("https://exemplo.com/teclado")
@@ -265,7 +265,7 @@ class E2E(unittest.TestCase):
     def test_f01_e6_escape_closes_drawer(self):
         p = self.page
         p.goto(self.base + "/links")
-        p.get_by_role("button", name="Novo link").first.click()
+        p.get_by_role("button", name="Criar URL encurtada").first.click()
         expect(p.get_by_role("dialog")).to_be_visible()
         p.keyboard.press("Escape")
         expect(p.get_by_role("dialog")).to_be_hidden()
@@ -636,7 +636,7 @@ class E2E(unittest.TestCase):
     def test_t01_tracked_link_click_postback_results(self):
         p = self.page
         p.goto(self.base + "/links")
-        p.get_by_role("button", name="Novo link").first.click()
+        p.get_by_role("button", name="Criar URL encurtada").first.click()
         dlg = p.get_by_role("dialog")
         dlg.get_by_label("Destino").fill("https://presell.exemplo.com/bolo")
         dlg.get_by_label("Final do link").fill("bolo-g")
@@ -782,7 +782,7 @@ class E2E(unittest.TestCase):
     def test_t07_organic_youtube_video(self):
         p = self.page
         p.goto(self.base + "/links")
-        p.get_by_role("button", name="Novo link").first.click()
+        p.get_by_role("button", name="Criar URL encurtada").first.click()
         dlg = p.get_by_role("dialog")
         dlg.get_by_label("Destino").fill("https://oferta.exemplo.com/yt")
         dlg.get_by_label("Final do link").fill("yt-bolo")
@@ -984,7 +984,7 @@ class E2E(unittest.TestCase):
         expect(p.locator("#google")).to_contain_text("Conectado")
         # a sale with a gclid goes to Google right away
         p.goto(self.base + "/links")
-        p.get_by_role("button", name="Novo link").first.click()
+        p.get_by_role("button", name="Criar URL encurtada").first.click()
         dlg = p.get_by_role("dialog")
         dlg.get_by_label("Destino").fill("https://presell.exemplo.com/g")
         dlg.get_by_label("Final do link").fill("g-api")
@@ -1098,7 +1098,7 @@ class E2E(unittest.TestCase):
     def test_t11_google_script_uploads_sales(self):
         p = self.page
         p.goto(self.base + "/links")
-        p.get_by_role("button", name="Novo link").first.click()
+        p.get_by_role("button", name="Criar URL encurtada").first.click()
         dlg = p.get_by_role("dialog")
         dlg.get_by_label("Destino").fill("https://presell.exemplo.com/s")
         dlg.get_by_label("Final do link").fill("g-script")
@@ -1164,7 +1164,7 @@ class E2E(unittest.TestCase):
         m = self.browser.new_context(viewport={"width": 390, "height": 844},
                                      storage_state=self.ctx.storage_state()).new_page()
         m.goto(self.base + "/links")
-        expect(m.get_by_role("button", name="Novo link").first).to_be_visible()
+        expect(m.get_by_role("button", name="Criar URL encurtada").first).to_be_visible()
         width = m.evaluate("document.documentElement.scrollWidth")
         self.assertLessEqual(width, 390, "a página não pode rolar para o lado no celular")
         m.context.close()

@@ -675,19 +675,6 @@ html.ptr-on, html.ptr-on body { overscroll-behavior-y: none; }
 a.stat-sales { color: var(--color-text); text-decoration: none; }
 a.stat-sales:hover { border-color: var(--color-accent); }
 .sales-pos { color: var(--color-success); font-weight: 700; }
-/* links table: the link column never collapses to one letter per line */
-@media (min-width: 761px) {
-  .links-table td[data-label=Link] { min-width: 230px; }
-  .links-table .short-url { overflow-wrap: normal; word-break: break-word; }
-  .links-table .dest { max-width: 260px; }
-  .links-table .actions { flex-wrap: nowrap; }
-  .links-table .dest-inline { display: none; }
-}
-@media (min-width: 761px) and (max-width: 1320px) {
-  .links-table th.col-dest, .links-table td.dest, .links-table th.col-created, .links-table td[data-label=Criado] { display: none; }
-  .links-table .dest-inline { display: block; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-}
-@media (max-width: 760px) { .links-table .dest-inline { display: none; } }
 .back-link { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-text); text-decoration: none; font-size: var(--text-base); font-weight: 500; padding: var(--space-1) var(--space-2) var(--space-1) 0; }
 .back-link:hover { color: var(--color-accent); }
 .back-link svg { flex: none; }
@@ -703,3 +690,61 @@ a.stat-sales:hover { border-color: var(--color-accent); }
 .verse-ref a { color: var(--color-text-muted); }
 @media (max-width: 760px) { .verse-card { padding: var(--space-3) var(--space-4); } .verse-text { font-size: 16px; } }
 .stats-grid-2 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+/* Gerenciador de links */
+.lm-head { margin-bottom: var(--space-5); padding-bottom: var(--space-5); border-bottom: 1px solid var(--color-border); }
+.lm-h1 { font-size: 34px; line-height: 1.15; letter-spacing: -.01em; margin: 0; }
+.lm-sub { color: var(--color-text-muted); margin: var(--space-2) 0 0; font-size: var(--text-base); }
+.lm-bar { display: flex; gap: var(--space-4); align-items: center; padding: var(--space-4); margin-bottom: var(--space-4); }
+.lm-search { display: flex; flex: 1 1 auto; min-width: 0; }
+.lm-search input { flex: 1 1 auto; min-width: 0; border-radius: 6px 0 0 6px; border-right: 0; height: 44px; }
+.lm-search select { width: auto; flex: 0 0 auto; height: 44px; border-radius: 0; border-right: 0; }
+.lm-search-btn { flex: none; width: 48px; height: 44px; border: 0; border-radius: 0 6px 6px 0; background: var(--color-accent); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.lm-search-btn:hover { background: var(--color-bright, #0c7aa3); }
+.lm-search-btn:focus-visible { outline: 3px solid var(--color-focus, #0c7aa3); outline-offset: 2px; }
+.btn-dark { background: var(--color-accent); color: #fff; border-color: var(--color-accent); }
+.btn-dark:hover { background: var(--color-bright, #0c7aa3); border-color: var(--color-bright, #0c7aa3); color: #fff; }
+.lm-new { height: 44px; padding: 0 var(--space-5); font-size: var(--text-base); font-weight: 700; white-space: nowrap; gap: var(--space-2); }
+.lm-clear { margin: calc(-1 * var(--space-2)) 0 var(--space-3); font-size: var(--text-sm); }
+.lm-table th { text-transform: none; letter-spacing: 0; font-size: var(--text-sm); font-weight: 500; padding: var(--space-4); }
+.lm-table tbody tr:nth-child(even) { background: #f5f6f8; }
+.lm-table tbody tr:hover { background: #eef2f7; }
+.lm-table td { padding: var(--space-3) var(--space-4); }
+.lm-main { min-width: 0; overflow: hidden; }
+.lm-title { display: block; font-weight: 700; font-size: var(--text-base); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text); text-decoration: none; }
+.lm-title:hover { text-decoration: underline; }
+.lm-dest { color: var(--color-text-muted); font-size: var(--text-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.lm-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.lm-num { font-size: var(--text-base); white-space: nowrap; }
+.lm-num a { color: var(--color-text); text-decoration: none; }
+.lm-num a:hover { text-decoration: underline; }
+.lm-num a.sales-pos { color: var(--color-success); }
+@media (min-width: 761px) {
+  .lm-table { table-layout: fixed; }
+  .lm-c-num { width: 92px; }
+  .lm-c-short { width: 42%; }
+}
+.lm-short { display: flex; align-items: center; gap: var(--space-2); min-width: 0; padding: 6px 8px 6px var(--space-4); background: #fff; border: 1px solid var(--color-border); border-radius: 8px; }
+.lm-short .short-url { flex: 1 1 auto; font-weight: 400; color: var(--color-text); font-size: var(--text-base); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+.lm-icons { display: inline-flex; align-items: center; gap: 2px; flex: none; }
+.lm-icons form { display: inline-flex; margin: 0; }
+.lm-icon { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: none; color: var(--color-text); border-radius: 6px; cursor: pointer; }
+.lm-icon:hover { background: var(--color-surface); }
+.lm-icon.is-done { color: var(--color-success); }
+.lm-icon:focus-visible { outline: 3px solid var(--color-focus, #0c7aa3); outline-offset: 0; }
+@media (max-width: 760px) {
+  .lm-h1 { font-size: 26px; }
+  .lm-bar { flex-direction: column; align-items: stretch; }
+  .lm-new { justify-content: center; }
+  .lm-table tbody tr:nth-child(even) { background: none; }
+  .lm-main { max-width: none; }
+  .lm-short { margin-top: var(--space-2); }
+}
+@media (min-width: 761px) and (max-width: 1200px) { .lm-c-short { width: 48%; } .lm-icon { width: 32px; } .lm-c-num { width: 76px; } }
+.lm-table th.num { text-align: right; }
+@media (max-width: 760px) {
+  .lm-table td.lm-num { display: inline-block; width: auto; padding: 2px var(--space-4) 0 0; font-size: var(--text-sm); }
+  .lm-table td.lm-main { padding-bottom: var(--space-1); }
+  .lm-icons > a.lm-icon:first-child { display: none; }
+  .lm-short { padding-left: var(--space-3); }
+}
+@media (max-width: 760px) { .lm-table td { padding-left: 0; padding-right: 0; } .lm-table td.lm-num { padding-right: var(--space-4); } }
