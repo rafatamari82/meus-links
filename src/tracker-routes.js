@@ -857,7 +857,15 @@ export async function integrationsPost(c, action) {
     await setSetting(c.db, "eur_brl", eur);
     c.flash("success", "Configurações salvas.");
   } else if (action === "awesome-token") {
-    const token = String(f.get("token") || "").trim().replace(/[^\w-]/g, "").slice(0, 100);
+    let raw = String(f.get("token") || "").trim();
+    // Someone pasting the example command or a whole address: keep only what comes after token=
+    const m = raw.match(/[?&]token=([^&\s"'<>]+)/i);
+    if (m) raw = m[1];
+    if (/<\s*API\s*TOKEN\s*>|API\s*TOKEN/i.test(raw) || /curl|https?:/i.test(raw)) {
+      c.flash("error", "Isso é o exemplo da documentação, não a sua chave. A chave fica no painel da AwesomeAPI, em API Keys: é só um código, sem “curl” nem endereço.");
+      return c.redirect("/integrations");
+    }
+    const token = raw.replace(/[^\w-]/g, "").slice(0, 100);
     if (!token) {
       c.flash("error", "Cole a chave antes de salvar.");
       return c.redirect("/integrations");

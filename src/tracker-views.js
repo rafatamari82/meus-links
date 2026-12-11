@@ -589,7 +589,7 @@ ${notifySection(c, s, tgError, devices)}
     ${csrfField(c)}
     <div class="field grow"><label for="aw-token">Chave da AwesomeAPI <span class="muted">(opcional, grátis)</span></label>
       <input id="aw-token" name="token" autocomplete="off" spellcheck="false" placeholder="${s.awesome_token ? "chave salva — cole outra para trocar" : "cole aqui"}">
-      <p class="hint">Deixa o dólar ao vivo mais confiável: sem chave, a AwesomeAPI às vezes recusa por excesso de uso. Crie em awesomeapi.com.br.</p></div>
+      <p class="hint">Deixa o dólar ao vivo mais confiável: sem chave, a AwesomeAPI às vezes recusa por excesso de uso. Entre em awesomeapi.com.br, faça login e abra <strong>API Keys</strong>: copie só o código da chave (não o exemplo com “curl”).</p></div>
     <div class="field field-end"><button class="btn btn-secondary" type="submit">Salvar</button></div>
   </form>
 </section>`);
