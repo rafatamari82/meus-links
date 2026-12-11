@@ -121,7 +121,8 @@ let ratesFailedAt = 0;
 export async function freshRates(c, s, { force = false } = {}) {
   if (!s.rate_auto) return s;
   if (!force && Date.now() - ratesFailedAt < 10 * 60e3) return s; // all sources were down a moment ago
-  if (!force && s.rate_at && Date.now() - Date.parse(s.rate_at) < 15 * 60e3) return s;
+  // With a key the AwesomeAPI has no cache and 100 mil requests a month, so the quote can be fresher.
+  if (!force && s.rate_at && Date.now() - Date.parse(s.rate_at) < (s.awesome_token ? 5 : 15) * 60e3) return s;
   const fetcher = c.env.__ratesFetch || fetch;
   const errors = [];
   for (const [name, read] of RATE_SOURCES) {
@@ -850,9 +851,25 @@ export async function integrationsPost(c, action) {
     await setSetting(c.db, "eur_brl", eur);
     c.flash("success", "Configurações salvas.");
   } else if (action === "awesome-token") {
-    await setSetting(c.db, "awesome_token", String(f.get("token") || "").trim().replace(/[^\w-]/g, "").slice(0, 100));
-    await setSetting(c.db, "rate_at", "");
-    c.flash("success", "Chave da AwesomeAPI salva. A cotação é buscada de novo na próxima abertura.");
+    const token = String(f.get("token") || "").trim().replace(/[^\w-]/g, "").slice(0, 100);
+    if (!token) {
+      c.flash("error", "Cole a chave antes de salvar.");
+      return c.redirect("/integrations");
+    }
+    // Try the key right away, so you see whether it works.
+    const s = await getSettings(c.db);
+    try {
+      const { usd, eur } = await RATE_SOURCES[0][1](c.env.__ratesFetch || fetch, { ...s, awesome_token: token });
+      if (!okRate(usd) || !okRate(eur)) throw new Error("valor fora do esperado");
+      await c.db.batch([["awesome_token", token], ["usd_brl", usd.toFixed(4)], ["eur_brl", eur.toFixed(4)], ["rate_at", new Date().toISOString()], ["rate_src", "AwesomeAPI"], ["rate_err", ""]]
+        .map(([k, v]) => settingStmt(c.db, k, v)));
+      c.flash("success", `Chave funcionando. Cotação de agora pela AwesomeAPI: 1 dólar = R$ ${usd.toFixed(2).replace(".", ",")} · 1 euro = R$ ${eur.toFixed(2).replace(".", ",")}.`);
+    } catch (e) {
+      const m = String(e?.message || e);
+      c.flash("error", /HTTP 40[13]/.test(m)
+        ? "A AwesomeAPI recusou essa chave. Confira se copiou a chave inteira (em awesomeapi.com.br → API Keys) e cole de novo."
+        : `Não deu para testar a chave agora (${e?.name === "TimeoutError" ? "a AwesomeAPI demorou" : m}). Tente salvar de novo em alguns minutos.`);
+    }
   } else if (action === "tracking-settings") {
     const nb = String(f.get("nb_postback") || "").trim();
     if (nb && !/^https:\/\/\S+$/.test(nb)) return trackingPage(c, { settingsError: "O postback da NewsBreak precisa começar com https://." }, 422);

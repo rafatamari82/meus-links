@@ -103,6 +103,19 @@ class E2E(unittest.TestCase):
         cell = self.page.get_by_role("link", name=re.compile(rf"^Estatísticas de {slug}:"))
         return int(cell.inner_text())
 
+    def test_z05_awesome_key_is_tested_on_save(self):
+        p = self.page
+        p.goto(self.base + "/integrations")
+        p.locator("#aw-token").fill("BADKEY123")
+        p.locator("form[action='/integrations/awesome-token']").get_by_role("button", name="Salvar").click()
+        expect(p.locator(".toast")).to_contain_text("recusou essa chave")
+        p.goto(self.base + "/integrations")
+        p.locator("#aw-token").fill("goodkey123abc")
+        p.locator("form[action='/integrations/awesome-token']").get_by_role("button", name="Salvar").click()
+        expect(p.locator(".toast")).to_contain_text("Chave funcionando")
+        expect(p.locator(".toast")).to_contain_text("R$ 5,40")
+        expect(p.get_by_text("pela AwesomeAPI (com sua chave)")).to_be_visible()
+
     def test_z04_state_and_city_in_link_stats(self):
         p = self.page
         self.create("https://example.com/lugar", slug="lugar")

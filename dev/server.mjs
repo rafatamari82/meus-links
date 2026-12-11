@@ -18,7 +18,7 @@ env.__testFetch = async (url, init) => {
 };
 
 // Dev: a fixed exchange rate instead of calling the quote service.
-env.__ratesFetch = async () => new Response(JSON.stringify({ USDBRL: { bid: "5.40" }, EURBRL: { bid: "6.20" } }));
+env.__ratesFetch = async (url) => (/token=BAD/.test(String(url)) ? new Response("{}", { status: 401 }) : new Response(JSON.stringify({ USDBRL: { bid: "5.40" }, EURBRL: { bid: "6.20" } })));
 
 // Test hook: phone notifications are logged instead of sent.
 if (process.env.TEST_ROUTES) {
