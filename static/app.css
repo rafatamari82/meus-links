@@ -754,3 +754,13 @@ a.stat-sales:hover { border-color: var(--color-accent); }
 .lm-icon[data-tip]:hover::after, .lm-icon[data-tip]:focus-visible::after, .lm-icon.tip-show::after { opacity: 1; }
 .lm-icon:hover { background: #eef1f5; }
 a.topbar-title { color: var(--color-text); text-decoration: none; -webkit-tap-highlight-color: transparent; } a.topbar-title:active { opacity: .6; }
+button.set-row.set-open { width: 100%; background: none; border: 0; font: inherit; text-align: left; cursor: pointer; }
+button.set-row.set-open:hover { background: var(--color-surface); }
+.set-open .set-value { display: inline-flex; align-items: center; gap: 6px; }
+dialog.ip-dialog { display: none; flex-direction: column; gap: var(--space-3); }
+dialog.ip-dialog[open] { display: flex; }
+.ip-items { overflow-y: auto; max-width: none; flex: 1 1 auto; }
+.ip-items .set-row[hidden] { display: none; }
+@media (max-width: 760px) { dialog.ip-dialog { width: 100vw; } }
+.set-open .pill { white-space: nowrap; }
+@media (max-width: 760px) { dialog.ip-dialog { width: 100vw; max-width: 100vw; padding: var(--space-4); padding-top: calc(var(--space-4) + env(safe-area-inset-top)); } }

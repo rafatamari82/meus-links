@@ -538,7 +538,7 @@ async function ipBlockPost(c) {
   const f = await c.form();
   const ip = String(f.get("ip") || "").trim().slice(0, 64);
   const back = String(f.get("back") || "/settings");
-  const safeBack = /^\/(links\/[\w-]+|settings)$/.test(back) ? back : "/settings";
+  const safeBack = /^\/(links\/[\w-]+|settings(\?ips=1)?)$/.test(back) ? back : "/settings";
   if (!/^[0-9a-fA-F:.]{3,64}$/.test(ip)) { c.flash("error", "IP inválido."); return c.redirect(safeBack); }
   if (f.get("action") === "unblock") {
     await c.db.prepare("delete from ip_blocks where user_id = ? and ip = ?").bind(c.user.id, ip).run();

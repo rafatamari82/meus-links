@@ -38,7 +38,7 @@
     var o = e.target.closest("[data-open]");
     if (o) {
       var d = document.getElementById(o.getAttribute("data-open"));
-      if (d && d.showModal) { d.showModal(); var f = d.querySelector("input:not([type=hidden])"); if (f) f.focus(); }
+      if (d && d.showModal) { d.showModal(); var f = d.querySelector("[autofocus]") || d.querySelector("input:not([type=hidden])"); if (f) f.focus(); }
       return;
     }
     var x = e.target.closest("[data-close]");
@@ -324,6 +324,16 @@
         ind.classList.add("is-back");
         set(0);
       }
+    });
+  });
+
+  // Filter a list as you type (e.g. the blocked IPs window).
+  document.addEventListener("input", function (e) {
+    var id = e.target.getAttribute && e.target.getAttribute("data-filter-list");
+    if (!id) return;
+    var q = e.target.value.trim().toLowerCase();
+    document.querySelectorAll("#" + id + " [data-filter-text]").forEach(function (el) {
+      el.hidden = q !== "" && el.getAttribute("data-filter-text").toLowerCase().indexOf(q) < 0;
     });
   });
 })();

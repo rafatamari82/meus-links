@@ -561,13 +561,19 @@ class E2E(unittest.TestCase):
         expect(self.page.locator("section.robots tbody tr", has_text="IP bloqueado")).to_have_count(1)
         # unblock in Ajustes
         self.page.goto(self.base + "/settings")
-        self.page.locator("form[action='/ip-blocks']").get_by_role("button", name="Desbloquear").click()
+        # the list sits in its own window, not on the page
+        expect(self.page.locator("form[action='/ip-blocks']").get_by_role("button", name="Desbloquear")).to_be_hidden()
+        self.page.get_by_role("button", name=re.compile("Ver IPs bloqueados")).click()
+        win = self.page.get_by_role("dialog", name=re.compile("IPs bloqueados"))
+        expect(win).to_be_visible()
+        win.get_by_role("button", name="Desbloquear").click()
         expect(self.page.get_by_text(re.compile(r"desbloqueado"))).to_be_visible()
         expect(self.page.get_by_text("Nenhum IP bloqueado")).to_be_visible()
         self.page.get_by_label("IP para bloquear").fill("203.0.113.9")
         self.page.locator("form.ip-add").get_by_role("button", name="Bloquear").click()
         expect(self.page.get_by_text("IP 203.0.113.9 bloqueado em todos os seus links.")).to_be_visible()
-        self.page.locator("form[action='/ip-blocks']", has_text="203.0.113.9").get_by_role("button", name="Desbloquear").click()
+        self.page.get_by_role("button", name=re.compile("Ver IPs bloqueados")).click()
+        self.page.get_by_role("dialog").locator("form[action='/ip-blocks']", has_text="203.0.113.9").get_by_role("button", name="Desbloquear").click()
         expect(self.page.get_by_text("Nenhum IP bloqueado")).to_be_visible()
         self.assertEqual(self.geo_hit("geobloq", "PT")[0], 302)
 

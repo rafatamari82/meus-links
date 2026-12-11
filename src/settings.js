@@ -11,10 +11,10 @@ export async function settingsPage(c) {
   const nets = Object.keys(NETWORKS).filter((n) => n !== "other"); // every network the panel supports
   const devices = (await c.db.prepare("select count(*) as n from push_subs").first()).n;
   const ipBlocks = (await c.db.prepare("select ip, created_at from ip_blocks where user_id = ? order by created_at desc").bind(c.user.id).all()).results;
-  return c.respond(settingsView(c.view(), { s, nets, devices, ipBlocks, email: c.user.email, emailReady: !!c.env.EMAIL, emailTo: c.env.EMAIL_TO || "" }));
+  return c.respond(settingsView(c.view(), { s, nets, devices, ipBlocks, openIps: c.url.searchParams.has("ips"), email: c.user.email, emailReady: !!c.env.EMAIL, emailTo: c.env.EMAIL_TO || "" }));
 }
 
-function settingsView(c, { s, nets, devices, ipBlocks = [], email, emailReady, emailTo }) {
+function settingsView(c, { s, nets, devices, ipBlocks = [], openIps = false, email, emailReady, emailTo }) {
   const sw = (action, name, on, label, extra = "") => html`
     <form method="post" action="/settings/${action}" class="set-row">
       ${csrfField(c)}${extra}
@@ -60,16 +60,30 @@ function settingsView(c, { s, nets, devices, ipBlocks = [], email, emailReady, e
 
 <h2 class="set-title">IPs bloqueados</h2>
 <div class="set-group">
-  ${ipBlocks.length ? ipBlocks.map((b) => html`<form method="post" action="/ip-blocks" class="set-row">${csrfField(c)}
-    <input type="hidden" name="ip" value="${b.ip}"><input type="hidden" name="action" value="unblock"><input type="hidden" name="back" value="/settings">
-    <span class="set-label"><span class="mono">${b.ip}</span><span class="hint">Bloqueado em ${fmtDateTime(b.created_at)}</span></span>
-    <button class="btn btn-secondary btn-sm" type="submit">Desbloquear</button></form>`)
+  ${ipBlocks.length ? html`<button class="set-row set-open" type="button" data-open="ip-list">
+      <span class="set-label">Ver IPs bloqueados<span class="hint">${ipBlocks.length} ${ipBlocks.length === 1 ? "IP bloqueado" : "IPs bloqueados"} · último em ${fmtDateTime(ipBlocks[0].created_at)}</span></span>
+      <span class="set-value"><span class="pill">${ipBlocks.length}</span> <svg class="row-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></button>`
     : html`<div class="set-row"><span class="set-label">Nenhum IP bloqueado<span class="hint">Bloqueie pelo botão “Bloquear IP” nas estatísticas de um link, ou digite abaixo.</span></span></div>`}
   <form method="post" action="/ip-blocks" class="set-row ip-add">${csrfField(c)}<input type="hidden" name="back" value="/settings">
     <label class="sr-only" for="ip-new">IP para bloquear</label>
     <input id="ip-new" name="ip" placeholder="Ex.: 189.45.12.7" inputmode="decimal" autocomplete="off" spellcheck="false" required>
     <button class="btn btn-primary btn-sm" type="submit">Bloquear</button></form>
 </div>
+
+${ipBlocks.length ? html`<dialog id="ip-list" class="drawer ip-dialog" aria-labelledby="ip-list-title" ${openIps ? raw("data-open-on-load") : ""}>
+  <div class="drawer-head">
+    <h2 id="ip-list-title" class="h-lg">IPs bloqueados <span class="muted">(${ipBlocks.length})</span></h2>
+    <button class="btn btn-ghost btn-sm" type="button" data-close aria-label="Fechar" autofocus>✕</button>
+  </div>
+  ${ipBlocks.length > 6 ? html`<label class="sr-only" for="ip-filter">Procurar IP</label>
+  <input id="ip-filter" type="search" placeholder="Procurar IP…" data-filter-list="ip-items" autocomplete="off">` : ""}
+  <div class="set-group ip-items" id="ip-items">
+  ${ipBlocks.map((b) => html`<form method="post" action="/ip-blocks" class="set-row" data-filter-text="${b.ip}">${csrfField(c)}
+    <input type="hidden" name="ip" value="${b.ip}"><input type="hidden" name="action" value="unblock"><input type="hidden" name="back" value="/settings?ips=1">
+    <span class="set-label"><span class="mono">${b.ip}</span><span class="hint">Bloqueado em ${fmtDateTime(b.created_at)}</span></span>
+    <button class="btn btn-secondary btn-sm" type="submit">Desbloquear</button></form>`)}
+  </div>
+</dialog>` : ""}
 
 <h2 class="set-title">Notificações de venda</h2>
 <div class="set-group">
