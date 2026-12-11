@@ -78,15 +78,16 @@ export async function getSettings(db) {
 
 // Quote sources, tried in order. Each returns { usd, eur } in reais, or throws.
 // Live sources first; Banco Central (PTAX) publishes a few times a day; the last two once a day, as a fallback.
-const getJson = async (fetcher, url) => {
-  const r = await fetcher(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; cutti.us)", Accept: "application/json" }, signal: AbortSignal.timeout(3000) });
+const getJson = async (fetcher, url, extra = {}) => {
+  const r = await fetcher(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; cutti.us)", Accept: "application/json", ...extra }, signal: AbortSignal.timeout(5000) });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.json();
 };
 const mdy = (d) => `${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}-${d.getUTCFullYear()}`;
 const RATE_SOURCES = [
   ["AwesomeAPI", async (f, s) => {
-    const j = await getJson(f, `https://economia.awesomeapi.com.br/json/last/USD-BRL,EUR-BRL${s.awesome_token ? `?token=${encodeURIComponent(s.awesome_token)}` : ""}`);
+    const j = await getJson(f, `https://economia.awesomeapi.com.br/json/last/USD-BRL,EUR-BRL${s.awesome_token ? `?token=${encodeURIComponent(s.awesome_token)}` : ""}`,
+      s.awesome_token ? { "x-api-key": s.awesome_token } : {});
     return { usd: Number(j?.USDBRL?.bid), eur: Number(j?.EURBRL?.bid) };
   }],
   ["Yahoo Finance", async (f) => {
@@ -866,6 +867,8 @@ export async function integrationsPost(c, action) {
       c.flash("success", `Chave funcionando. Cotação de agora pela AwesomeAPI: 1 dólar = R$ ${usd.toFixed(2).replace(".", ",")} · 1 euro = R$ ${eur.toFixed(2).replace(".", ",")}.`);
     } catch (e) {
       const m = String(e?.message || e);
+      const why = `AwesomeAPI (teste da chave): ${e?.name === "TimeoutError" ? "demorou" : m}`;
+      await c.db.batch([...(/HTTP 401/.test(m) ? [] : [settingStmt(c.db, "awesome_token", token)]), settingStmt(c.db, "rate_err", why)]);
       c.flash("error", /HTTP 40[13]/.test(m)
         ? "A AwesomeAPI recusou essa chave. Confira se copiou a chave inteira (em awesomeapi.com.br → API Keys) e cole de novo."
         : `Não deu para testar a chave agora (${e?.name === "TimeoutError" ? "a AwesomeAPI demorou" : m}). Tente salvar de novo em alguns minutos.`);
