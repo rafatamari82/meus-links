@@ -80,7 +80,12 @@ export async function getSettings(db) {
 // Live sources first; Banco Central (PTAX) publishes a few times a day; the last two once a day, as a fallback.
 const getJson = async (fetcher, url, extra = {}) => {
   const r = await fetcher(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; cutti.us)", Accept: "application/json", ...extra }, signal: AbortSignal.timeout(5000) });
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  if (!r.ok) {
+    // Keep what the service said (e.g. which limit was hit), without any key it might echo back.
+    let said = "";
+    try { said = (await r.text()).replace(/\s+/g, " ").replace(/[\w-]{24,}/g, "…").slice(0, 160); } catch { /* no body */ }
+    throw new Error(`HTTP ${r.status}${said ? ` — ${said}` : ""}`);
+  }
   return r.json();
 };
 const mdy = (d) => `${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}-${d.getUTCFullYear()}`;
@@ -871,7 +876,9 @@ export async function integrationsPost(c, action) {
       await c.db.batch([...(/HTTP 401/.test(m) ? [] : [settingStmt(c.db, "awesome_token", token)]), settingStmt(c.db, "rate_err", why)]);
       c.flash("error", /HTTP 40[13]/.test(m)
         ? "A AwesomeAPI recusou essa chave. Confira se copiou a chave inteira (em awesomeapi.com.br → API Keys) e cole de novo."
-        : `Não deu para testar a chave agora (${e?.name === "TimeoutError" ? "a AwesomeAPI demorou" : m}). Tente salvar de novo em alguns minutos.`);
+        : /HTTP 429/.test(m)
+          ? `A AwesomeAPI respondeu "limite de uso" (HTTP 429), mesmo com a chave. Resposta dela: ${m.replace(/^HTTP 429( — )?/, "") || "sem detalhe"}. A chave ficou salva; o app tenta de novo sozinho.`
+          : `Não deu para testar a chave agora (${e?.name === "TimeoutError" ? "a AwesomeAPI demorou" : m}). Tente salvar de novo em alguns minutos.`);
     }
   } else if (action === "tracking-settings") {
     const nb = String(f.get("nb_postback") || "").trim();
