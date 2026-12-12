@@ -404,8 +404,14 @@ export function statsView(c, { link, sales = null, days, peak, today = 0, yester
     const h = n ? (n / peak) * 110 : 0;
     return html`<rect x="${i * 10 + 1}" y="${(115 - h).toFixed(1)}" width="8" height="${h > 0 ? h.toFixed(1) : 1}" class="${n ? "bar" : "bar-zero"}"><title>${label}: ${n}</title></rect>`;
   });
-  return page({ ...c, section: "links" }, `Cliques em ${link.slashtag}`, html`
-<a class="back-link" href="/links"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg>Voltar para os links</a>
+  // Opened from "Cliques por produto": go back there, with the same period
+  const q = c.query || new URLSearchParams();
+  const fromClicks = q.get("from") === "clicks";
+  const backHref = fromClicks
+    ? `/clicks?${new URLSearchParams({ p: q.get("p") || "today", ...(q.get("p") === "custom" ? { from: q.get("f") || "", to: q.get("t") || "" } : {}) })}`
+    : "/links";
+  return page({ ...c, section: fromClicks ? "results" : "links" }, `Cliques em ${link.slashtag}`, html`
+<a class="back-link" href="${backHref}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg>${fromClicks ? "Voltar para Cliques por produto" : "Voltar para os links"}</a>
 <header class="page-head">
   <div><h1 class="h-xl">${link.title || `${link.domain_name}/${link.slashtag}`}</h1><p class="muted dest-line">→ ${link.destination}</p></div>
   <div class="row-end">

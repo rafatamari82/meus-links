@@ -310,7 +310,9 @@ class E2E(unittest.TestCase):
         row = p.locator(".click-row", has_text="/robocheck")
         expect(row.locator(".click-n")).to_contain_text("1")
         row.click()
-        expect(p).to_have_url(re.compile(r"/links/[\w-]+$"))
+        expect(p).to_have_url(re.compile(r"/links/[\w-]+\?from=clicks&p=today$"))
+        back = p.get_by_role("link", name="Voltar para Cliques por produto")
+        expect(back).to_have_attribute("href", "/clicks?p=today")
         expect(p.locator(".stat-today .stat-value")).to_have_text("1")  # today's clicks from people
         expect(p.locator(".stat-today")).to_contain_text("Ontem: 0")
         rob = p.locator("section.robots")

@@ -313,7 +313,7 @@ export function clicksView(c, { range, rows }) {
   ${rangeForm(range)}
 </header>
 ${rows.length ? html`<ul class="card click-list">${rows.map((r) => html`<li>
-  <a class="click-row" href="/links/${r.id}">
+  <a class="click-row" href="/links/${r.id}?${new URLSearchParams({ from: "clicks", p: range.preset, ...(range.preset === "custom" ? { f: range.from, t: range.to } : {}) })}">
     <span class="click-name"><strong>${r.title || r.slashtag}</strong><span class="hint">${r.host}/${r.slashtag}</span></span>
     <span class="click-n">${r.n.toLocaleString("pt-BR")}<span class="hint">${Math.round((r.n / total) * 100)}%</span></span>
     <svg class="rank-bar click-bar" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="6" rx="3" class="rank-bg"/><rect width="${Math.max(2, Math.round((r.n / max) * 100))}" height="6" rx="3" class="rank-fg"/></svg>
