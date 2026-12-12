@@ -183,7 +183,7 @@ export function resultsView(c, { s, range, byAd, srcFilter, netFilter = "", prod
   return page({ ...c, section: "results" }, "Resumo", html`
 <header class="page-head dash-head">
   <div><h1 class="h-xl">Resumo</h1></div>
-  <div class="refresh-box"><span class="muted small refresh-when">Atualizado em ${new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10).split("-").reverse().join("/")} às ${hhmm(new Date().toISOString())}<br>dólar R$ ${Number(s.usd_brl).toFixed(2).replace(".", ",")} ${s.rate_at ? "atualizado" : "(não atualizado)"}</span>
+  <div class="refresh-box"><span class="muted small refresh-when">Atualizado em ${new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10).split("-").reverse().join("/")} às ${hhmm(new Date().toISOString())}<br>dólar do dia R$ ${Number(s.usd_brl).toFixed(2).replace(".", ",")}${s.rate_at ? "" : " (não atualizado)"}</span>
   <a class="btn btn-primary" href="/results?${new URLSearchParams({ ...base, ...(srcFilter ? { source: srcFilter } : {}), ...(byAd ? { by: "ad" } : {}), refresh: "1" })}">Atualizar</a></div>
 </header>
 ${empty}
