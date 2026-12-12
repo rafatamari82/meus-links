@@ -798,7 +798,7 @@ export async function resultsPage(c) {
 
 export async function salesPage(c) {
   const s = ratesLater(c, await getSettings(c.db));
-  const range = readRange(c.url.searchParams);
+  const range = readRange(c.url.searchParams, "today"); // Vendas opens on today
   const network = T.NETWORKS[c.url.searchParams.get("network")] ? c.url.searchParams.get("network") : "";
   const linkId = c.url.searchParams.get("link") || "";
   const link = linkId ? await c.db.prepare(
