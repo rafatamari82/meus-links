@@ -788,3 +788,13 @@ dialog.ip-dialog[open] { display: flex; }
 .verse-ref { font-size: 11px; color: rgba(255, 255, 255, .65); }
 .verse-ref strong { font-size: 12px; color: rgba(255, 255, 255, .9); font-weight: 600; }
 .verse-ref a { color: rgba(255, 255, 255, .55); }
+/* Period picker for the link's detail cards */
+.per-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin: var(--space-5) 0 var(--space-3); scroll-margin-top: 80px; }
+.per-label { font-weight: 600; }
+.seg { display: inline-flex; background: #e6ecf2; border-radius: 10px; padding: 3px; gap: 2px; }
+.seg-btn { border: 0; background: none; font: inherit; font-size: var(--text-sm); font-weight: 600; color: var(--color-text-muted); padding: 7px 12px; border-radius: 8px; cursor: pointer; }
+.seg-btn:hover { color: var(--color-text); }
+.seg-btn.is-on { background: #fff; color: var(--color-accent); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.seg-btn:focus-visible { outline: 3px solid var(--color-focus, #0c7aa3); outline-offset: 1px; }
+.per-count { color: var(--color-text-muted); font-size: var(--text-sm); }
+@media (max-width: 760px) { .per-bar { flex-direction: column; align-items: stretch; } .seg { display: flex; } .seg-btn { flex: 1; padding: 9px 4px; } }

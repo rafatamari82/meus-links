@@ -136,6 +136,15 @@ class E2E(unittest.TestCase):
         expect(cities.locator(".bk-row").first).to_contain_text("Campinas · São Paulo")
         expect(cities).to_contain_text("Curitiba · Paraná")
         p.screenshot(path="/tmp/places.png", full_page=True)
+        # the detail cards can be limited to today's clicks
+        p.get_by_role("button", name="Hoje", exact=True).click()
+        expect(p).to_have_url(re.compile(r"per=today"))
+        expect(p.get_by_role("button", name="Hoje", exact=True)).to_have_attribute("aria-pressed", "true")
+        expect(p.locator(".per-count")).to_have_text("3 cliques")
+        p.get_by_role("button", name="Ontem", exact=True).click()
+        expect(p.locator(".per-count")).to_have_text("0 cliques")
+        expect(p.locator("section", has=p.get_by_role("heading", name="Cidades"))).to_contain_text("Nenhum clique nesse período")
+        p.screenshot(path="/tmp/per.png")
 
     def test_z03_verse_of_the_day(self):
         p = self.page

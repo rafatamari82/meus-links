@@ -424,11 +424,11 @@ function breakdownCard(title, rows, total, note = "", kind = "") {
   <h2 class="h-lg">${title}</h2>${note ? html`<p class="hint">${note}</p>` : ""}
   ${rows.length ? html`<ul class="bk-list">${first.map(item)}</ul>
     ${rest.length ? html`<details class="bk-more"><summary>Ver mais ${rest.length}</summary><ul class="bk-list">${rest.map((r, i) => item(r, i + 6))}</ul></details>` : ""}`
-    : html`<p class="muted">Nada ainda.</p>`}
+    : html`<p class="muted">Nenhum clique nesse período.</p>`}
 </section>`;
 }
 
-export function statsView(c, { link, sales = null, days, peak, today = 0, yesterday = 0, refs, bots, blocked = 0, blockedList = [], ipBlockedHits = 0, myBlocks = new Set(), robotsBlocked = 0, vpnBlocked = 0, robots = [], last30, countries = [], devices = [], systems = [], states = [], cities = [], placed = 0 }) {
+export function statsView(c, { link, sales = null, days, peak, today = 0, yesterday = 0, refs, bots, blocked = 0, blockedList = [], ipBlockedHits = 0, myBlocks = new Set(), robotsBlocked = 0, vpnBlocked = 0, robots = [], last30, countries = [], devices = [], systems = [], per = "all", perClicks = 0, states = [], cities = [], placed = 0 }) {
   const su = `${c.scheme}://${link.domain_name}/${link.slashtag}`;
   const bars = days.map(([label, n], i) => {
     const h = n ? (n / peak) * 110 : 0;
@@ -468,10 +468,18 @@ export function statsView(c, { link, sales = null, days, peak, today = 0, yester
   <table class="sr-only"><caption>Cliques por dia</caption><tbody>${days.map(([d, n]) => html`<tr><th scope="row">${d}</th><td>${n}</td></tr>`)}</tbody></table>`
     : html`<p class="muted">Ainda sem cliques nos últimos 30 dias.</p>`}
 </section>
+<form class="per-bar" method="get" action="#per" id="per">
+  ${fromClicks ? html`<input type="hidden" name="from" value="clicks"><input type="hidden" name="p" value="${q.get("p") || "today"}">` : ""}
+  <span class="per-label">Detalhes dos cliques de:</span>
+  <div class="seg" role="group" aria-label="Período dos detalhes">
+    ${[["today", "Hoje"], ["yesterday", "Ontem"], ["7d", "7 dias"], ["30d", "30 dias"], ["all", "Tudo"]].map(([v, l]) => html`<button class="seg-btn${per === v ? " is-on" : ""}" type="submit" name="per" value="${v}" ${per === v ? raw('aria-pressed="true"') : raw('aria-pressed="false"')}>${l}</button>`)}
+  </div>
+  <span class="per-count">${perClicks} ${perClicks === 1 ? "clique" : "cliques"}</span>
+</form>
 <div class="stats-grid">
-  ${breakdownCard("Países", countries, link.clicks, "", "country")}
-  ${breakdownCard("Aparelho", devices, link.clicks, "", "device")}
-  ${breakdownCard("Sistema", systems, link.clicks, "", "os")}
+  ${breakdownCard("Países", countries, perClicks, "", "country")}
+  ${breakdownCard("Aparelho", devices, perClicks, "", "device")}
+  ${breakdownCard("Sistema", systems, perClicks, "", "os")}
 </div>
 <div class="stats-grid stats-grid-2">
   ${breakdownCard("Estados", states, placed, "O estado e a cidade passaram a ser registrados em 03/12/2026; cliques anteriores não entram aqui.", "state")}

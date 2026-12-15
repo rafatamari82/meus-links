@@ -608,9 +608,22 @@ async function linkStats(c, id) {
     if (k in counts) counts[k]++;
   }
   const days = keys.map((k) => [`${k.slice(8, 10)}/${k.slice(5, 7)}`, counts[k]]);
+  // Period for the breakdown cards (Países, Aparelho, ... , De onde vieram). Opened from "Cliques por
+  // produto" it follows that page's period; otherwise it starts on "Tudo".
+  const PER = ["today", "yesterday", "7d", "30d", "all"];
+  const fromP = c.url.searchParams.get("from") === "clicks" ? c.url.searchParams.get("p") : "";
+  const per = PER.includes(c.url.searchParams.get("per")) ? c.url.searchParams.get("per") : PER.includes(fromP) ? fromP : "all";
+  const spMidnight = (daysAgo) => {
+    const d = new Date(Date.now() - 3 * 36e5 - daysAgo * 864e5).toISOString().slice(0, 10);
+    return new Date(`${d}T03:00:00Z`).toISOString();
+  };
+  const win = { today: [spMidnight(0), null], yesterday: [spMidnight(1), spMidnight(0)], "7d": [spMidnight(6), null], "30d": [spMidnight(29), null], all: [null, null] }[per];
+  const W = `${win[0] ? " and at >= ?" : ""}${win[1] ? " and at < ?" : ""}`;
+  const wb = [win[0], win[1]].filter(Boolean);
   const refs = (await c.db.prepare(
-    "select coalesce(referrer_host, 'Direto ou desconhecido') as ref, count(*) as n from clicks where link_id = ? and is_bot = 0 and blocked = 0 group by ref order by n desc limit 10",
-  ).bind(id).all()).results;
+    `select coalesce(referrer_host, 'Direto ou desconhecido') as ref, count(*) as n from clicks where link_id = ? and is_bot = 0 and blocked = 0${W} group by ref order by n desc limit 10`,
+  ).bind(id, ...wb).all()).results;
+  const perClicks = (await c.db.prepare(`select count(*) as n from clicks where link_id = ? and is_bot = 0 and blocked = 0${W}`).bind(id, ...wb).first()).n;
   const bots = (await c.db.prepare("select count(*) as n from clicks where link_id = ? and is_bot = 1 and blocked <> 2").bind(id).first()).n;
   const robotsBlocked = (await c.db.prepare("select count(*) as n from clicks where link_id = ? and blocked = 2").bind(id).first()).n;
   const vpnBlocked = (await c.db.prepare("select count(*) as n from clicks where link_id = ? and blocked = 3").bind(id).first()).n;
@@ -625,23 +638,23 @@ async function linkStats(c, id) {
     "select at, ip, city, region, country, as_org, device, os, blocked from clicks where link_id = ? and is_bot = 0 and blocked in (1, 4) order by id desc limit 50",
   ).bind(id).all()).results;
   const breakdown = async (col) => (await c.db.prepare(
-    `select coalesce(${col}, '') as k, count(*) as n from clicks where link_id = ? and is_bot = 0 and blocked = 0 group by k order by n desc limit 10`,
-  ).bind(id).all()).results;
+    `select coalesce(${col}, '') as k, count(*) as n from clicks where link_id = ? and is_bot = 0 and blocked = 0${W} group by k order by n desc limit 10`,
+  ).bind(id, ...wb).all()).results;
   const countries = (await breakdown("country")).map((r) => ({ label: core.countryName(r.k), n: r.n, flag: r.k }));
   const devices = (await breakdown("device")).map((r) => ({ label: core.DEVICE_LABELS[r.k] || "Desconhecido", n: r.n, kind: r.k || "unknown" }));
   const systems = (await breakdown("os")).map((r) => ({ label: r.k || "Desconhecido", n: r.n }));
   const [states, cities] = (await c.db.batch([
-    c.db.prepare("select region as label, country, count(*) as n from clicks where link_id = ? and is_bot = 0 and blocked = 0 and region is not null group by region, country order by n desc limit 10").bind(id),
-    c.db.prepare("select city, region, count(*) as n from clicks where link_id = ? and is_bot = 0 and blocked = 0 and city is not null group by city, region order by n desc limit 10").bind(id),
+    c.db.prepare(`select region as label, country, count(*) as n from clicks where link_id = ? and is_bot = 0 and blocked = 0 and region is not null${W} group by region, country order by n desc limit 10`).bind(id, ...wb),
+    c.db.prepare(`select city, region, count(*) as n from clicks where link_id = ? and is_bot = 0 and blocked = 0 and city is not null${W} group by city, region order by n desc limit 10`).bind(id, ...wb),
   ])).map((r) => r.results);
-  const placed = (await c.db.prepare("select count(*) as n from clicks where link_id = ? and is_bot = 0 and blocked = 0 and (city is not null or region is not null)").bind(id).first()).n;
+  const placed = (await c.db.prepare(`select count(*) as n from clicks where link_id = ? and is_bot = 0 and blocked = 0 and (city is not null or region is not null)${W}`).bind(id, ...wb).first()).n;
   const last30 = days.reduce((a, [, n]) => a + n, 0);
   // the last day of the 30-day window is today (São Paulo time), the one before is yesterday
   const clicksToday = days.length ? days[days.length - 1][1] : 0;
   const clicksYesterday = days.length > 1 ? days[days.length - 2][1] : 0;
   const sales = (await TR.linkSales(c, [id])).get(id) || null;
   return c.respond(V.statsView(c.view(), {
-    link, sales, days, peak: Math.max(1, ...days.map(([, n]) => n)), refs, bots, blocked, blockedList, ipBlockedHits, myBlocks, robotsBlocked, vpnBlocked, robots, last30, today: clicksToday, yesterday: clicksYesterday, countries, devices, systems, states, cities: cities.map((r) => ({ label: r.region ? `${r.city} · ${r.region}` : r.city, n: r.n })), placed,
+    link, sales, days, peak: Math.max(1, ...days.map(([, n]) => n)), refs, bots, blocked, blockedList, ipBlockedHits, myBlocks, robotsBlocked, vpnBlocked, robots, last30, today: clicksToday, yesterday: clicksYesterday, countries, devices, systems, per, perClicks, states, cities: cities.map((r) => ({ label: r.region ? `${r.city} · ${r.region}` : r.city, n: r.n })), placed,
   }));
 }
 
