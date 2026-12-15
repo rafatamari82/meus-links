@@ -595,7 +595,7 @@ a.set-row:hover { background: var(--color-surface); }
 }
 @media (max-width: 760px) {
   .brand-wordmark { display: none; }
-  .brand-dash .brand-wordmark { display: block; height: 30px; width: auto; }
+  .brand-dash .brand-wordmark { display: block; height: 36px; width: auto; }
   .brand-dash .brand-logo { display: none; }
 }
 @media (min-width: 761px) { .sidebar .brand-wordmark { height: 40px; } }
