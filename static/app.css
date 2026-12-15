@@ -794,4 +794,8 @@ dialog.ip-dialog[open] { display: flex; }
   .sidebar-art { display: block; width: 100%; max-width: 220px; height: auto; margin: auto auto 0; opacity: .95; }
   .sidebar-art + .sidebar-foot { margin-top: 0; }
 }
-@media (min-width: 761px) and (max-height: 720px) { .sidebar-art { display: none; } .sidebar-art + .sidebar-foot { margin-top: auto; } }
+@media (min-width: 761px) {
+  /* shrinks with the window instead of disappearing */
+  .sidebar-art { flex: 0 1 auto; min-height: 0; max-height: min(230px, calc(100vh - 520px)); object-fit: contain; object-position: center bottom; }
+}
+@media (min-width: 761px) and (max-height: 600px) { .sidebar-art { display: none; } .sidebar-art + .sidebar-foot { margin-top: auto; } }
