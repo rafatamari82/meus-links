@@ -765,3 +765,18 @@ dialog.ip-dialog[open] { display: flex; }
 .set-open .pill { white-space: nowrap; }
 @media (max-width: 760px) { dialog.ip-dialog { width: 100vw; max-width: 100vw; padding: var(--space-4); padding-top: calc(var(--space-4) + env(safe-area-inset-top)); } }
 .refresh-when { line-height: 1.5; text-align: right; }
+/* Breakdown cards (Países, Aparelho, Sistema, Estados, Cidades) */
+.bk-list { list-style: none; margin: var(--space-3) 0 0; padding: 0; }
+.bk-row { padding: 8px 10px; margin: 0 -10px; border-radius: 10px; transition: background .15s; }
+.bk-row:hover { background: #f1f5f9; }
+.bk-line { display: flex; align-items: center; gap: 10px; }
+.bk-ico { flex: none; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; line-height: 1; border-radius: 50%; background: #eef3f7; }
+.bk-flag { font-size: 20px; background: none; }
+.bk-svg { color: var(--color-accent); }
+.bk-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bk-n { font-weight: 700; font-variant-numeric: tabular-nums; }
+.bk-pct { width: 44px; text-align: right; color: var(--color-text-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.bk-bar { display: block; width: calc(100% - 36px); height: 6px; margin: 6px 0 0 36px; }
+.bk-fg { fill: #0c7aa3; transition: opacity .15s; opacity: .55; }
+.bk-row.is-top .bk-fg, .bk-row:hover .bk-fg { opacity: 1; }
+.bk-more summary { cursor: pointer; color: var(--color-accent); font-weight: 600; font-size: var(--text-sm); margin-top: var(--space-2); }

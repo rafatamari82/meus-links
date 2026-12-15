@@ -390,10 +390,40 @@ export function editView(c, { link, values, errors, activeDomains }) {
 </div>`);
 }
 
-function breakdownCard(title, rows, total, note = "") {
-  return html`<section class="card pad">
+// Flag emoji from a two-letter country code ("US" → 🇺🇸)
+const flagOf = (cc) => (/^[A-Za-z]{2}$/.test(cc || "") ? String.fromCodePoint(...[...cc.toUpperCase()].map((ch) => 0x1f1a5 + ch.charCodeAt(0))) : "🌐");
+const DEVICE_SVG = {
+  mobile: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+  tablet: '<rect x="4" y="2.5" width="16" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+  desktop: '<rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M8.5 20.5h7M12 16.5v4"/>',
+  unknown: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2.1-2.4 3.4"/><path d="M12 17h.01"/>',
+};
+const OS_ICON = { "Android": "🤖", "Windows": "🪟", "iPhone (iOS)": "📱", "iPad (iOS)": "📱", "Mac": "💻", "ChromeOS": "🌐", "Linux": "🐧" };
+function rowIcon(kind, r) {
+  if (kind === "country") return html`<span class="bk-ico bk-flag" aria-hidden="true">${flagOf(r.flag)}</span>`;
+  if (kind === "device") return html`<span class="bk-ico bk-svg" aria-hidden="true">${raw(`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${DEVICE_SVG[r.kind] || DEVICE_SVG.unknown}</svg>`)}</span>`;
+  if (kind === "os") return html`<span class="bk-ico" aria-hidden="true">${OS_ICON[r.label] || "❔"}</span>`;
+  if (kind === "state") return html`<span class="bk-ico" aria-hidden="true">📍</span>`;
+  if (kind === "city") return html`<span class="bk-ico" aria-hidden="true">🏙️</span>`;
+  return "";
+}
+
+function breakdownCard(title, rows, total, note = "", kind = "") {
+  const sum = rows.reduce((a, r) => a + r.n, 0);
+  const base = total || sum || 1;
+  const top = Math.max(1, ...rows.map((r) => r.n));
+  const item = (r, i) => {
+    const pct = Math.round((r.n / base) * 100);
+    return html`<li class="bk-row${i === 0 ? " is-top" : ""}" title="${r.label}: ${r.n} ${r.n === 1 ? "clique" : "cliques"} (${pct}%)">
+      <div class="bk-line">${rowIcon(kind, r)}<span class="bk-label">${r.label}</span><span class="bk-n">${r.n.toLocaleString("pt-BR")}</span><span class="bk-pct">${pct}%</span></div>
+      <svg class="bk-bar" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="6" rx="3" class="rank-bg"/><rect width="${Math.max(2, Math.round((r.n / top) * 100))}" height="6" rx="3" class="bk-fg"/></svg>
+    </li>`;
+  };
+  const first = rows.slice(0, 6), rest = rows.slice(6);
+  return html`<section class="card pad bk-card">
   <h2 class="h-lg">${title}</h2>${note ? html`<p class="hint">${note}</p>` : ""}
-  ${rows.length ? html`<table class="simple"><tbody>${rows.map((r) => html`<tr><td>${r.label}</td><td class="num">${r.n}</td><td class="num muted">${total ? Math.round((r.n / total) * 100) : 0}%</td></tr>`)}</tbody></table>`
+  ${rows.length ? html`<ul class="bk-list">${first.map(item)}</ul>
+    ${rest.length ? html`<details class="bk-more"><summary>Ver mais ${rest.length}</summary><ul class="bk-list">${rest.map((r, i) => item(r, i + 6))}</ul></details>` : ""}`
     : html`<p class="muted">Nada ainda.</p>`}
 </section>`;
 }
@@ -439,13 +469,13 @@ export function statsView(c, { link, sales = null, days, peak, today = 0, yester
     : html`<p class="muted">Ainda sem cliques nos últimos 30 dias.</p>`}
 </section>
 <div class="stats-grid">
-  ${breakdownCard("Países", countries, link.clicks)}
-  ${breakdownCard("Aparelho", devices, link.clicks)}
-  ${breakdownCard("Sistema", systems, link.clicks)}
+  ${breakdownCard("Países", countries, link.clicks, "", "country")}
+  ${breakdownCard("Aparelho", devices, link.clicks, "", "device")}
+  ${breakdownCard("Sistema", systems, link.clicks, "", "os")}
 </div>
 <div class="stats-grid stats-grid-2">
-  ${breakdownCard("Estados", states, placed, "O estado e a cidade passaram a ser registrados em 03/12/2026; cliques anteriores não entram aqui.")}
-  ${breakdownCard("Cidades", cities, placed, "Cidade aproximada, pela rede de internet de quem clicou.")}
+  ${breakdownCard("Estados", states, placed, "O estado e a cidade passaram a ser registrados em 03/12/2026; cliques anteriores não entram aqui.", "state")}
+  ${breakdownCard("Cidades", cities, placed, "Cidade aproximada, pela rede de internet de quem clicou.", "city")}
 </div>
 <section class="card pad">
   <h2 class="h-lg">De onde vieram</h2>

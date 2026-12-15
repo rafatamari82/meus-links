@@ -627,8 +627,8 @@ async function linkStats(c, id) {
   const breakdown = async (col) => (await c.db.prepare(
     `select coalesce(${col}, '') as k, count(*) as n from clicks where link_id = ? and is_bot = 0 and blocked = 0 group by k order by n desc limit 10`,
   ).bind(id).all()).results;
-  const countries = (await breakdown("country")).map((r) => ({ label: core.countryName(r.k), n: r.n }));
-  const devices = (await breakdown("device")).map((r) => ({ label: core.DEVICE_LABELS[r.k] || "Desconhecido", n: r.n }));
+  const countries = (await breakdown("country")).map((r) => ({ label: core.countryName(r.k), n: r.n, flag: r.k }));
+  const devices = (await breakdown("device")).map((r) => ({ label: core.DEVICE_LABELS[r.k] || "Desconhecido", n: r.n, kind: r.k || "unknown" }));
   const systems = (await breakdown("os")).map((r) => ({ label: r.k || "Desconhecido", n: r.n }));
   const [states, cities] = (await c.db.batch([
     c.db.prepare("select region as label, country, count(*) as n from clicks where link_id = ? and is_bot = 0 and blocked = 0 and region is not null group by region, country order by n desc limit 10").bind(id),
