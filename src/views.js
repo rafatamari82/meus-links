@@ -66,7 +66,6 @@ export function page(c, title, body) {
     ${c.section === "results" ? html`<a class="topbar-title" href="/results">Dashboard</a>` : ""}
     <a class="brand ${c.section === "results" ? "brand-dash" : ""}" href="/results">${ICON}<span class="brand-name">Gringa Ads</span><img class="brand-wordmark" src="/static/gr-wordmark.png?v=${c.assetVersion}" alt="Gringa Ads"></a>
     <nav>${nav("/results", "Resumo", c.section === "results", TAB_ICONS.home)}${nav("/sales", "Vendas", c.section === "sales", TAB_ICONS.list)}${nav("/links", "Gerenciador de Links", c.section === "links", TAB_ICONS.link)}${nav("/videos", "Vídeos", c.section === "videos", TAB_ICONS.play)}${nav("/tracking", "Trackeamento", c.section === "tracking", TAB_ICONS.target)}${nav("/integrations", "Avisos e moeda", c.section === "integrations", TAB_ICONS.bell)}${nav("/domains", "Domínios", c.section === "domains", TAB_ICONS.globe)}${nav("/settings", "Ajustes", c.section === "settings", TAB_ICONS.gear)}</nav>
-    <img class="sidebar-art" src="/static/sidebar-money.svg?v=${c.assetVersion}" alt="" width="240" height="230" aria-hidden="true">
     <form method="post" action="/logout" class="sidebar-foot">${csrfField(c)}<button class="btn btn-ghost btn-sm" type="submit">Sair</button></form>
   </aside>
   <main class="main" id="main">${flashes(c)}${body}</main>
