@@ -693,7 +693,7 @@ export async function resultsPage(c) {
     `select coalesce(v.product, '') as product, v.type, v.currency, sum(v.amount_cents) as cents, count(*) as n
      from tk_conversions v left join tk_clicks k on k.id = v.click_id
      where v.at >= ? and v.at < ?${srcSql}${vSql} group by 1, v.type, v.currency`,
-    ).bind(wkRange.start, wkRange.end, ...(srcFilter ? [srcFilter] : []), ...vArgs),
+    ).bind(range.start, range.end, ...(srcFilter ? [srcFilter] : []), ...vArgs),
     db.prepare("select distinct product from tk_conversions where product is not null order by product limit 200"),
     db.prepare("select distinct source from tk_clicks"),
     db.prepare(
@@ -708,7 +708,7 @@ export async function resultsPage(c) {
     `select cast(strftime('%w', datetime(v.at, '-${SP_OFFSET_H} hours')) as integer) as w, v.type, v.currency, sum(v.amount_cents) as cents, count(*) as n
      from tk_conversions v left join tk_clicks k on k.id = v.click_id
      where v.at >= ? and v.at < ?${srcSql}${vSql} group by 1, v.type, v.currency`,
-    ).bind(range.start, range.end, ...(srcFilter ? [srcFilter] : []), ...vArgs),
+    ).bind(wkRange.start, wkRange.end, ...(srcFilter ? [srcFilter] : []), ...vArgs),
   ])).map((r) => r.results || []);
   const linkClicks = linkClickRows[0]?.n || 0;
   const lifetimeBrl = lifeRows.reduce((a, r) => a + sumRev(r.type, T.convert(r.cents || 0, r.currency, "BRL", s)), 0);

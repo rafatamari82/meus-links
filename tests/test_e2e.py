@@ -815,6 +815,15 @@ class E2E(unittest.TestCase):
         expect(p.locator("html")).to_have_attribute("lang", "pt-BR")
         expect(p.locator(".sidebar")).to_contain_text("Resumo")
 
+    def db_exec(self, sql):
+        import sqlite3
+        db = sqlite3.connect(os.path.join(self.tmp, "t.db"))
+        try:
+            db.execute(sql)
+            db.commit()
+        finally:
+            db.close()
+
     def test_t20_sales_by_weekday_chart(self):
         p = self.page
         key = self.tracker_key()
@@ -836,11 +845,17 @@ class E2E(unittest.TestCase):
         expect(tip).to_be_hidden()
         expect(perf.locator(".wk-legend")).to_contain_text("% de vendas")
         # its own period menu: changes only this chart, the page's period stays
+        # (a sale from 20 days ago counts in the chart's "Tudo" but not in the page's 7 days)
+        self.db_exec("insert into tk_conversions (id, network, type, txid, amount_cents, currency, at) values ('wkold', 'clickbank', 'sale', 'WKOLD', 1000, 'USD', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-20 days'))")
+        rank_before = p.locator(".rank").first.inner_text()
         perf.get_by_label("Período").select_option(label="Tudo")
         p.wait_for_url(re.compile(r"wp=all"))
         expect(p.locator("section.perf").get_by_label("Período")).to_have_value("all")
         expect(p.locator("#p")).to_have_value("7d")
         perf = p.locator("section.perf")
+        week_total = sum(int(re.search(r": (\d+) venda", t).group(1)) for t in [g.get_attribute("data-wk-tip") for g in perf.locator(".wk-bar").all()])
+        self.assertGreaterEqual(week_total, 2)  # the old sale is in the chart now
+        self.assertEqual(p.locator(".rank").first.inner_text(), rank_before)  # Vendas por produto did not move
         # the old charts are still in the menu
         perf.get_by_label("Métricas").select_option("rv")
         expect(p.locator("section.perf").get_by_role("heading", name="Desempenho")).to_be_visible()
