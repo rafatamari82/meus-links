@@ -237,7 +237,7 @@ ${networks.length ? html`<div class="net-cards mobile-only">${networks.map((n) =
 <div class="dash-split desktop-only">
   <div class="dash-side">
     <section class="card pad">
-      <div class="row-between"><h2 class="h-md">Vendas por produto</h2>${products.some((x) => x.product) ? html`<a class="small" href="/products">Renomear</a>` : ""}</div>
+      <div class="row-between"><h2 class="h-md">Vendas por produto</h2><a class="small" href="/products">Renomear produtos</a></div>
       ${products.length ? html`<ul class="rank">${products.map((x) => html`<li>
         <a href="/results?${new URLSearchParams({ ...base, product: x.product, ...(srcFilter ? { source: srcFilter } : {}) })}" class="rank-row">
           <span class="rank-name" title="${x.product || ""}">${x.product ? productLabel(aliases, x.product) : "Sem nome do produto"}</span><span class="rank-val">${m(x.revenue)}</span></a>

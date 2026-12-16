@@ -766,7 +766,7 @@ class E2E(unittest.TestCase):
         code = "jellyfil_mw_dtc_v2"
         self.assertTrue(p.request.get(f"{self.base}/pb/{key}/clickbank", params={"amount": "40", "txid": "JF1", "product": code}).text().startswith("ok"))
         p.goto(self.base + "/results?p=all")
-        p.get_by_role("link", name="Renomear").click()
+        p.get_by_role("link", name="Renomear produtos").click()
         expect(p.get_by_role("heading", name="Nomes dos produtos")).to_be_visible()
         p.get_by_label(code).fill("JellyFil")
         p.locator("form.prod-row", has_text=code).get_by_role("button", name="Salvar").click()
