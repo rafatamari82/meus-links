@@ -325,6 +325,9 @@ a.set-row:hover { background: var(--color-surface); }
 .mcard-label { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); display: flex; align-items: center; gap: 6px; }
 .mcard-value { margin: var(--space-1) 0 0; font-size: 26px; line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .mcard-value.pos { color: var(--color-success); } .mcard-value.neg { color: var(--color-danger); }
+.mcard-empty { display: block; font-size: 15px; font-weight: 500; color: var(--color-text-muted); line-height: 1.4; padding-top: 6px; }
+.mcard-note { display: block; margin-top: 2px; font-size: var(--text-xs); font-weight: 600; color: var(--color-accent); text-decoration: none; }
+.mcard-note:hover { text-decoration: underline; }
 .mcard-sub { margin: var(--space-1) 0 0; font-size: var(--text-sm); opacity: .85; }
 .mcard-hero { background: linear-gradient(135deg, #0b5f7e 0%, #03384b 55%, #0c7aa3 130%); color: #fff; border: 0; }
 .mcard-hero .mcard-label { color: #fff; opacity: .9; }
@@ -711,6 +714,7 @@ a.stat-sales:hover { border-color: var(--color-accent); }
 .btn-dark:hover { background: var(--color-bright, #0c7aa3); border-color: var(--color-bright, #0c7aa3); color: #fff; }
 .lm-new { height: 44px; padding: 0 var(--space-5); font-size: var(--text-base); font-weight: 700; white-space: nowrap; gap: var(--space-2); }
 .lm-clear { margin: calc(-1 * var(--space-2)) 0 var(--space-3); font-size: var(--text-sm); }
+.lm-common { margin: 0 0 var(--space-3); }
 .lm-table th { text-transform: none; letter-spacing: 0; font-size: var(--text-sm); font-weight: 500; padding: var(--space-4); }
 .lm-table tbody tr:nth-child(even) { background: #f5f6f8; }
 .lm-table tbody tr:hover { background: #eef2f7; }
@@ -787,13 +791,14 @@ dialog.ip-dialog[open] { display: flex; }
 .bk-row.is-top .bk-fg, .bk-row:hover .bk-fg { opacity: 1; }
 .bk-more summary { cursor: pointer; color: var(--color-accent); font-weight: 600; font-size: var(--text-sm); margin-top: var(--space-2); }
 /* Versículo do dia: navy card in the brand colours */
-.verse-card { position: relative; overflow: hidden; background: linear-gradient(135deg, #03384b 0%, #0a5874 60%, #0c7aa3 100%); border: 0; color: #fff; box-shadow: 0 6px 20px rgba(3, 56, 75, .22); }
-.verse-card::before { content: "“"; position: absolute; right: 18px; top: -28px; font-size: 160px; line-height: 1; font-family: Georgia, serif; color: rgba(255, 255, 255, .09); pointer-events: none; }
-.verse-tag { color: #9fd6ea; letter-spacing: .08em; }
-.verse-text { color: #fff; font-style: normal; font-weight: 500; }
-.verse-ref { font-size: 11px; color: rgba(255, 255, 255, .65); }
-.verse-ref strong { font-size: 12px; color: rgba(255, 255, 255, .9); font-weight: 600; }
-.verse-ref a { color: rgba(255, 255, 255, .55); }
+/* Versículo: card claro, para o destaque do Resumo ficar com o Faturamento */
+.verse-card { position: relative; overflow: hidden; background: var(--color-bg); border: 1px solid var(--color-border); border-left: 4px solid #0c7aa3; color: var(--color-text); box-shadow: var(--shadow-card); }
+.verse-card::before { content: "“"; position: absolute; right: 18px; top: -28px; font-size: 160px; line-height: 1; font-family: Georgia, serif; color: #e3eef2; pointer-events: none; }
+.verse-tag { position: relative; color: #0b5f7e; letter-spacing: .08em; }
+.verse-text { position: relative; color: var(--color-text); font-size: 17px; font-style: normal; font-weight: 500; }
+.verse-ref { position: relative; font-size: 13px; color: var(--color-text-muted); }
+.verse-ref strong { font-size: 13px; color: var(--color-text); font-weight: 600; }
+.verse-ref a { color: var(--color-text-muted); }
 /* Period picker for the link's detail cards */
 .per-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin: var(--space-5) 0 var(--space-3); scroll-margin-top: 80px; }
 .per-label { font-weight: 600; }
@@ -806,3 +811,12 @@ dialog.ip-dialog[open] { display: flex; }
 @media (max-width: 760px) { .per-bar { flex-direction: column; align-items: stretch; } .seg { display: flex; } .seg-btn { flex: 1; padding: 9px 4px; } }
 /* iOS: keep the bottom tab bar pinned to the screen (own layer, no drifting while scrolling) */
 @media (max-width: 760px) { .tabbar { transform: translateZ(0); -webkit-backface-visibility: hidden; backface-visibility: hidden; } }
+
+/* Nomes dos produtos */
+.prod-names { padding: 0; }
+.prod-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: var(--space-4); align-items: center; padding: var(--space-3) var(--space-5); border-top: 1px solid var(--color-border); }
+.prod-row:first-child { border-top: 0; }
+.prod-full { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.prod-edit { display: flex; gap: var(--space-2); }
+.prod-edit input { flex: 1; min-width: 0; height: 36px; padding: 0 var(--space-3); font: inherit; color: var(--color-text); background: var(--color-bg); border: 1px solid var(--color-border-input); border-radius: var(--radius-md); }
+@media (max-width: 760px) { .prod-row { grid-template-columns: 1fr; padding: var(--space-3) var(--space-4); } }

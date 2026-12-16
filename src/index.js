@@ -801,6 +801,8 @@ const PANEL_ROUTES = [
   ["GET", /^\/links\/([\w-]+)$/, linkStats],
   ["GET", /^\/results$/, TR.resultsPage],
   ["GET", /^\/sales$/, TR.salesPage],
+  ["GET", /^\/products$/, TR.productsPage],
+  ["POST", /^\/products$/, TR.productsPost],
   ["GET", /^\/clicks$/, TR.clicksPage],
   ["GET", /^\/videos$/, YT.videosPage],
   ["POST", /^\/videos$/, YT.videosPost],

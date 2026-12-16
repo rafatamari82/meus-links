@@ -5,7 +5,7 @@ import { VERSE_CREDIT, VERSE_CREDIT_URL, verseOfDay } from "./verses.js";
 
 const flag = (cc) => (/^[A-Z]{2}$/.test(cc || "") ? String.fromCodePoint(...[...cc].map((ch) => 127397 + ch.charCodeAt(0))) : "");
 const place = (cc) => (cc && cc !== "XX" ? `${flag(cc)} ${countryName(cc)}` : "");
-import { AGE_LABEL, convert, fmtMoney, GENDER_LABEL, googleAdsScript, NETWORKS, renderTemplate, SAMPLE_VARS, shortProductName, SOURCES, TEMPLATE_VARS } from "./tracker.js";
+import { AGE_LABEL, convert, fmtMoney, GENDER_LABEL, googleAdsScript, NETWORKS, productLabel, renderTemplate, shortProductName, SAMPLE_VARS, SOURCES, TEMPLATE_VARS } from "./tracker.js";
 
 const SOURCE_LABEL = { ...SOURCES, none: "Sem rastreio" };
 const TYPE_LABEL = { sale: "Venda", upsell: "Upsell", refund: "Reembolso", chargeback: "Chargeback" };
@@ -155,7 +155,7 @@ function perfChart(sr, cur, keep) {
 </section>`;
 }
 
-export function resultsView(c, { s, range, byAd, srcFilter, netFilter = "", prodFilter = "", list, tot, series, hasAny, sources = [], networks = [], products = [], productNames = [], money = {}, lifetimeBrl = 0, linkClicks = 0, audience = { age: [], gender: [] } }) {
+export function resultsView(c, { s, range, byAd, srcFilter, netFilter = "", prodFilter = "", list, tot, series, hasAny, sources = [], networks = [], products = [], productNames = [], aliases = {}, money = {}, lifetimeBrl = 0, linkClicks = 0, audience = { age: [], gender: [] } }) {
   const cur = s.currency;
   const m = (x) => (x == null ? "—" : fmtMoney(x, cur));
   const tab = (label, params, on) => html`<a class="tab ${on ? "is-current" : ""}" href="/results?${new URLSearchParams(params)}" ${on ? raw('aria-current="page"') : ""}>${label}</a>`;
@@ -179,6 +179,7 @@ export function resultsView(c, { s, range, byAd, srcFilter, netFilter = "", prod
   const card = (label, value, hint, tone = "") => html`<div class="mcard">
     <p class="mcard-label">${label}${hint ? infoTip(label, hint) : ""}</p>
     <p class="mcard-value ${tone}">${value}</p></div>`;
+  const noCost = html`<span class="mcard-empty">Sem gasto registrado</span>`;
   const pctTxt = (x) => (x == null ? "—" : `${(x * 100).toFixed(1).replace(".", ",")}%`);
   const tone = (x) => (x == null ? "" : x < 0 ? "neg" : x > 0 ? "pos" : "");
   const maxProd = Math.max(1, ...products.map((x) => Math.abs(x.revenue)));
@@ -206,7 +207,7 @@ ${empty}
   <div class="field desktop-only"><label for="f-network">Plataforma</label>
     <select id="f-network" name="network" data-autosubmit-select>${opt("", "Todas", netFilter)}${Object.entries(NETWORKS).filter(([k]) => k !== "other").map(([k, n]) => opt(k, n.name, netFilter))}</select></div>
   <div class="field desktop-only"><label for="f-product">Produto</label>
-    <select id="f-product" name="product" data-autosubmit-select>${opt("", "Todos", prodFilter)}${productNames.map((x) => opt(x, shortProductName(x), prodFilter))}</select></div>
+    <select id="f-product" name="product" data-autosubmit-select>${opt("", "Todos", prodFilter)}${productNames.map((x) => opt(x, productLabel(aliases, x), prodFilter))}</select></div>
   <noscript><button class="btn btn-secondary" type="submit">Filtrar</button></noscript>
 </form>
 
@@ -228,18 +229,18 @@ ${networks.length ? html`<div class="net-cards mobile-only">${networks.map((n) =
 
 <div class="mgrid mgrid-main desktop-only">
   <div class="mcard mcard-hero"><p class="mcard-label">Faturamento líquido</p><p class="mcard-value">${m(tot.revenue)}</p><p class="mcard-sub">${tot.sales} ${tot.sales === 1 ? "venda" : "vendas"}${tot.refunds ? ` · ${tot.refunds} reembolso(s)` : ""}</p></div>
-  ${card("Gastos com anúncios", m(tot.cost), netFilter || prodFilter ? "O gasto é por campanha e não é dividido por plataforma ou produto." : "Soma do gasto das campanhas no período.")}
-  ${card("ROAS", ratio(tot.roas), "Faturamento líquido dividido pelo gasto.")}
+  ${card("Gastos com anúncios", tot.cost ? m(tot.cost) : html`${m(0)}<a class="mcard-note" href="/tracking">Como enviar o gasto ›</a>`, netFilter || prodFilter ? "O gasto é por campanha e não é dividido por plataforma ou produto." : "Soma do gasto das campanhas no período.")}
+  ${card("ROAS", tot.cost ? ratio(tot.roas) : noCost, "Faturamento líquido dividido pelo gasto.")}
   ${card("Lucro", m(tot.profit), "Faturamento líquido menos o gasto.", tone(tot.profit))}
 </div>
 
 <div class="dash-split desktop-only">
   <div class="dash-side">
     <section class="card pad">
-      <h2 class="h-md">Vendas por produto</h2>
+      <div class="row-between"><h2 class="h-md">Vendas por produto</h2>${products.some((x) => x.product) ? html`<a class="small" href="/products">Renomear</a>` : ""}</div>
       ${products.length ? html`<ul class="rank">${products.map((x) => html`<li>
         <a href="/results?${new URLSearchParams({ ...base, product: x.product, ...(srcFilter ? { source: srcFilter } : {}) })}" class="rank-row">
-          <span class="rank-name" title="${x.product || ""}">${x.product ? shortProductName(x.product) : "Sem nome do produto"}</span><span class="rank-val">${m(x.revenue)}</span></a>
+          <span class="rank-name" title="${x.product || ""}">${x.product ? productLabel(aliases, x.product) : "Sem nome do produto"}</span><span class="rank-val">${m(x.revenue)}</span></a>
         <svg class="rank-bar" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="6" rx="3" class="rank-bg"/><rect width="${Math.max(2, Math.round((Math.abs(x.revenue) / maxProd) * 100))}" height="6" rx="3" class="rank-fg"/></svg>
         <span class="hint">${x.sales} ${x.sales === 1 ? "venda" : "vendas"}</span></li>`)}</ul>`
     : html`<p class="muted">Nenhuma venda por aqui.</p>`}
@@ -257,15 +258,15 @@ ${networks.length ? html`<div class="net-cards mobile-only">${networks.map((n) =
   <div class="mgrid mgrid-sec">
     ${card("Vendas", String(tot.sales), "Vendas e upsells aprovados no período.")}
     ${card("Ticket médio", m(ticket), "Valor médio de cada venda, antes de reembolsos.")}
-    ${card("CPA", m(tot.cpa), "Gasto dividido pelo número de vendas.")}
-    ${card("ROI", pctTxt(roi), "Lucro dividido pelo gasto.", tone(roi))}
+    ${card("CPA", tot.cost ? m(tot.cpa) : noCost, "Gasto dividido pelo número de vendas.")}
+    ${card("ROI", tot.cost ? pctTxt(roi) : noCost, "Lucro dividido pelo gasto.", tone(roi))}
     ${card("Margem", pctTxt(margin), "Lucro dividido pelo faturamento líquido.", tone(margin))}
     <div class="mcard">
-      <p class="mcard-label">Cliques nos links${infoTip("Cliques nos links", "Cliques de pessoas em todos os seus links curtos, sem robôs e sem bloqueados.")}</p>
+      <p class="mcard-label">Cliques nos links${infoTip("Cliques nos links", "Todos os cliques de pessoas nos seus links curtos, com ou sem rastreio de vendas. Sem robôs e sem bloqueados.")}</p>
       <p class="mcard-value">${linkClicks.toLocaleString("pt-BR")}</p>
       <a class="btn btn-secondary btn-xs mcard-btn" href="/clicks?${new URLSearchParams(base)}">Ver por produto</a></div>
-    ${card("Cliques rastreados", String(tot.clicks), "Cliques nos links com rastreio de vendas ligado.")}
-    ${card("Conversão", pct(tot.trackedSales, tot.clicks), "Vendas rastreadas divididas pelos cliques.")}
+    ${card("Cliques rastreados", String(tot.clicks), "Só os cliques dos links com “Rastrear vendas” ligado. É a base da Conversão.")}
+    ${card("Conversão", tot.clicks ? pct(tot.trackedSales, tot.clicks) : html`<span class="mcard-empty">Sem cliques rastreados</span>`, "Vendas rastreadas divididas pelos cliques.")}
     ${card("Vendas reembolsadas", m(money.refunded || 0), "Valor devolvido em reembolsos no período.")}
     ${card("Reembolso", pct(money.refundN || 0, tot.sales), "Reembolsos divididos pelas vendas.")}
     ${card("Chargeback", pct(money.chargeN || 0, tot.sales), "Chargebacks divididos pelas vendas.")}
@@ -343,7 +344,7 @@ function audienceSection(audience, m) {
   <h2 class="h-md">Público do Google Ads: idade e sexo</h2>
   ${any ? html`<p class="hint">Dados do próprio Google, no período escolhido. As conversões são as que o Google registrou, incluindo as vendas que o Gringa Ads envia para ele.</p>
   <div class="aud-grid">${table("Idade", audience.age, AGE_LABEL)}${table("Sexo", audience.gender, GENDER_LABEL)}</div>`
-    : html`<p class="muted">Ainda sem dados. Copie de novo o script em <a href="/tracking">Trackeamento</a> e cole no Google Ads por cima do antigo: a versão nova também manda idade e sexo.</p>`}
+    : html`<p class="muted">Ainda sem dados. Copie de novo o script em <a href="/tracking">Rastreamento</a> e cole no Google Ads por cima do antigo: a versão nova também manda idade e sexo.</p>`}
 </section>`;
 }
 
@@ -393,7 +394,7 @@ ${show.map((k) => html`<section class="card pad plat-setup">
 <div class="plat-bar"><a class="btn btn-primary btn-block" href="/results">Concluir</a></div>`);
 }
 
-export function salesView(c, { s, range, sales, events, network = "", link = null, days = {}, today = "" }) {
+export function salesView(c, { s, range, sales, events, network = "", link = null, days = {}, today = "", aliases = {} }) {
   return page({ ...c, section: "sales" }, "Vendas", html`
 <header class="page-head">
   <div><h1 class="h-xl">Vendas</h1><p class="muted">${sales.length} registro(s) · ${RANGE_LABEL[range.preset] || `${ddmm(range.from)} a ${ddmm(range.to)}`}</p></div>
@@ -417,7 +418,7 @@ ${sales.length ? html`<ul class="sale-list" aria-label="Vendas">${sales.map((v) 
   return html`<li class="sale-item"><details class="sale-details">
     <summary class="sale-sum">
       <div class="sale-main">
-        <strong>${v.product || net}</strong>
+        <strong title="${v.product || ""}">${v.product ? productLabel(aliases, v.product) : net}</strong>
         <span class="hint">${fmtDateTime(v.at)} · ${net}<span class="sale-more">${place(v.country) ? ` · ${place(v.country)}` : ""}${v.click_id ? ` · ${SOURCE_LABEL[v.source] || v.source}` : ""}</span></span>
       </div>
       <div class="sale-side">
@@ -458,8 +459,8 @@ export function trackingView(c, { s, base, linkDomain, costCount, settingsError,
   const curOpt = (v, sel) => html`<option ${v === sel ? raw("selected") : ""}>${v}</option>`;
   const gTemplate = `https://${linkDomain}/SEU-LINK?src=google&cmp={campaignid}&adg={adgroupid}&ad={creative}&kw={keyword}&gclid={gclid}&lp={lpurl}`;
   const nbUrl = `https://${linkDomain}/SEU-LINK?src=newsbreak&cmp=__CAMPAIGN_NAME__&adg=__FLIGHT_NAME__&ad=__CREATIVE_NAME__&nbcb=__CALLBACK_PARAM__`;
-  return page({ ...c, section: "tracking" }, "Trackeamento", html`
-<header class="page-head"><div><h1 class="h-xl">Trackeamento</h1><p class="muted">Como o clique do anúncio chega até a venda, e a venda volta para o anúncio.</p></div></header>
+  return page({ ...c, section: "tracking" }, "Rastreamento", html`
+<header class="page-head"><div><h1 class="h-xl">Rastreamento</h1><p class="muted">Como o clique do anúncio chega até a venda, e a venda volta para o anúncio.</p></div></header>
 
 <section class="card pad">
   <h2 class="h-lg">Como funciona</h2>
@@ -713,4 +714,19 @@ function templateEditor(c, s) {
 function googleConnect(c, g) {
   if (!g) return "";
   return g;
+}
+
+export function productsView(c, { rows }) {
+  return page({ ...c, section: "results" }, "Nomes dos produtos", html`
+<nav class="crumbs"><a href="/results">Resumo</a> <span aria-hidden="true">/</span> <span>Nomes dos produtos</span></nav>
+<header class="page-head"><div><h1 class="h-xl">Nomes dos produtos</h1>
+<p class="muted">Dê um nome curto para cada oferta. Ele aparece no Resumo, no filtro de produto e em Vendas. Deixe em branco para usar o nome automático.</p></div></header>
+${rows.length ? html`<div class="card prod-names">${rows.map((r, i) => html`
+  <form method="post" action="/products" class="prod-row">
+    ${csrfField(c)}<input type="hidden" name="product" value="${r.product}">
+    <div class="prod-orig"><label for="pn-${i}" class="prod-full">${r.product}</label>
+      <span class="hint">${r.n} ${r.n === 1 ? "registro" : "registros"} · último em ${fmtDateTime(r.last)}</span></div>
+    <div class="prod-edit"><input id="pn-${i}" name="alias" type="text" maxlength="60" value="${r.alias || ""}" placeholder="${shortProductName(r.product)}">
+      <button class="btn btn-secondary btn-sm" type="submit">Salvar</button></div>
+  </form>`)}</div>` : html`<div class="empty card"><p class="muted">Nenhuma venda recebida ainda. Os produtos aparecem aqui depois da primeira venda.</p></div>`}`);
 }

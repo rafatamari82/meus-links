@@ -36,6 +36,8 @@ export const SCHEMA = [
   `create index if not exists clicks_link_at on clicks(link_id, at)`,
   `create table if not exists login_attempts (ip text not null, at integer not null)`,
   `create index if not exists login_attempts_ip on login_attempts(ip, at)`,
+  // display names the owner gives to products (offer names come long or as codes)
+  `create table if not exists product_names (product text primary key, alias text not null, updated_at text not null)`,
   // sales tracker
   `create table if not exists tk_clicks (
     id text primary key, link_id text references links(id) on delete set null, at text not null,

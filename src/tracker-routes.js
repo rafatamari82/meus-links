@@ -791,9 +791,41 @@ export async function resultsPage(c) {
   }
   const products = [...prods.values()].sort((a, b) => b.revenue - a.revenue);
   const productNames = prodNameRows.map((r) => r.product);
+  const aliases = await productAliases(c.db);
   const sources = srcRows.map((r) => r.source);
   if (srcFilter && !sources.includes(srcFilter)) sources.push(srcFilter);
-  return c.respond(TV.resultsView(c.view(), { s, range, byAd, srcFilter, netFilter, prodFilter, list, tot, series, hasAny, sources, networks, products, productNames, money, lifetimeBrl, linkClicks, audience: { age: [...audience.age.values()], gender: [...audience.gender.values()] } }));
+  return c.respond(TV.resultsView(c.view(), { s, range, byAd, srcFilter, netFilter, prodFilter, list, tot, series, hasAny, sources, networks, products, productNames, aliases, money, lifetimeBrl, linkClicks, audience: { age: [...audience.age.values()], gender: [...audience.gender.values()] } }));
+}
+
+export async function productAliases(db) {
+  const rows = (await db.prepare("select product, alias from product_names").all()).results || [];
+  return Object.fromEntries(rows.map((r) => [r.product, r.alias]));
+}
+
+// Nomes dos produtos: every product that ever sent a sale, with a nickname box.
+export async function productsPage(c) {
+  const rows = (await c.db.prepare(
+    `select v.product, count(*) as n, max(v.at) as last, p.alias from tk_conversions v left join product_names p on p.product = v.product
+     where v.product is not null and v.product != '' group by v.product order by max(v.at) desc limit 500`,
+  ).all()).results || [];
+  return c.respond(TV.productsView(c.view(), { rows }));
+}
+
+export async function productsPost(c) {
+  const f = await c.form();
+  const product = String(f.get("product") || "").slice(0, 500);
+  const alias = String(f.get("alias") || "").trim().replace(/\s+/g, " ").slice(0, 60);
+  if (product) {
+    if (alias) {
+      await c.db.prepare("insert into product_names (product, alias, updated_at) values (?, ?, ?) on conflict(product) do update set alias = excluded.alias, updated_at = excluded.updated_at")
+        .bind(product, alias, new Date().toISOString()).run();
+      c.flash("success", `Nome salvo: ${alias}.`);
+    } else {
+      await c.db.prepare("delete from product_names where product = ?").bind(product).run();
+      c.flash("success", "Apelido removido. Volta a aparecer o nome automático.");
+    }
+  }
+  return c.redirect("/products");
 }
 
 export async function salesPage(c) {
@@ -823,7 +855,7 @@ export async function salesPage(c) {
     x.revenue += sumRev(r.type, T.convert(r.cents || 0, r.currency, s.currency, s));
   }
   for (const v of sales) v.day = new Date(Date.parse(v.at) - SP_OFFSET_H * 36e5).toISOString().slice(0, 10);
-  return c.respond(TV.salesView(c.view(), { s, range, sales, events, network, link, days, today: spToday() }));
+  return c.respond(TV.salesView(c.view(), { s, range, sales, events, network, link, days, today: spToday(), aliases: await productAliases(c.db) }));
 }
 
 export async function integrationsPage(c, extra = {}, status = 200) {

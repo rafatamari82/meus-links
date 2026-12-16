@@ -473,3 +473,6 @@ export function shortProductName(name) {
   if (s.length > 48) s = s.slice(0, 46).replace(/\s+\S*$/, "") + "…";
   return s || full;
 }
+
+// Name to show for a product: the owner's nickname if set, else the automatic short name.
+export const productLabel = (aliases, name) => (name && aliases?.[name]) || shortProductName(name);

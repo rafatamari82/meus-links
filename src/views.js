@@ -65,7 +65,7 @@ export function page(c, title, body) {
   <aside class="sidebar" aria-label="Navegação">
     ${c.section === "results" ? html`<a class="topbar-title" href="/results">Dashboard</a>` : ""}
     <a class="brand ${c.section === "results" ? "brand-dash" : ""}" href="/results">${ICON}<span class="brand-name">Gringa Ads</span><img class="brand-wordmark" src="/static/gr-wordmark.png?v=${c.assetVersion}" alt="Gringa Ads"></a>
-    <nav>${nav("/results", "Resumo", c.section === "results", TAB_ICONS.home)}${nav("/sales", "Vendas", c.section === "sales", TAB_ICONS.list)}${nav("/links", "Gerenciador de Links", c.section === "links", TAB_ICONS.link)}${nav("/videos", "Vídeos", c.section === "videos", TAB_ICONS.play)}${nav("/tracking", "Trackeamento", c.section === "tracking", TAB_ICONS.target)}${nav("/integrations", "Avisos e moeda", c.section === "integrations", TAB_ICONS.bell)}${nav("/domains", "Domínios", c.section === "domains", TAB_ICONS.globe)}${nav("/settings", "Ajustes", c.section === "settings", TAB_ICONS.gear)}</nav>
+    <nav>${nav("/results", "Resumo", c.section === "results", TAB_ICONS.home)}${nav("/sales", "Vendas", c.section === "sales", TAB_ICONS.list)}${nav("/links", "Gerenciador de Links", c.section === "links", TAB_ICONS.link)}${nav("/videos", "Vídeos", c.section === "videos", TAB_ICONS.play)}${nav("/tracking", "Rastreamento", c.section === "tracking", TAB_ICONS.target)}${nav("/integrations", "Avisos e moeda", c.section === "integrations", TAB_ICONS.bell)}${nav("/domains", "Domínios", c.section === "domains", TAB_ICONS.globe)}${nav("/settings", "Ajustes", c.section === "settings", TAB_ICONS.gear)}</nav>
     <form method="post" action="/logout" class="sidebar-foot">${csrfField(c)}<button class="btn btn-ghost btn-sm" type="submit">Sair</button></form>
   </aside>
   <main class="main" id="main">${flashes(c)}${body}</main>
@@ -300,9 +300,24 @@ export function linksView(c, { rows, total, totalClicks = 0, q, domainFilter, do
 </div>
 ${q || domainFilter ? html`<p class="lm-clear"><a href="/links">Limpar busca</a></p>` : ""}`;
 
+  // Protection shared by most links is said once above the table; rows only tag what differs.
+  const protKey = (l) => `${l.geo_mode && l.geo_mode !== "off" ? `${l.geo_mode}:${l.geo_countries || ""}` : "off"}|${l.block_vpn ? 1 : 0}`;
+  const protCount = {};
+  rows.forEach((l) => { const k = protKey(l); protCount[k] = (protCount[k] || 0) + 1; });
+  const [commonKey, commonN] = Object.entries(protCount).sort((a, b) => b[1] - a[1])[0] || ["", 0];
+  const common = commonKey && commonKey !== "off|0" && commonN >= 3 && commonN > rows.length / 2 ? rows.find((l) => protKey(l) === commonKey) : null;
+  const geoTxt = (l) => `${l.geo_mode === "block" ? "Bloqueado:" : "Só para:"} ${geoSummary(l.geo_countries)}`;
+  const protTags = (l) => {
+    if (!common) return [l.geo_mode && l.geo_mode !== "off" ? geoTxt(l) : "", l.block_vpn ? "Sem VPN" : ""].filter(Boolean);
+    if (protKey(l) === commonKey) return [];
+    const geoOn = l.geo_mode && l.geo_mode !== "off", commonGeo = common.geo_mode && common.geo_mode !== "off";
+    return [geoOn ? geoTxt(l) : commonGeo ? "Sem bloqueio de país" : "", l.block_vpn ? (common.block_vpn ? "" : "Sem VPN") : (common.block_vpn ? "VPN liberada" : "")].filter(Boolean);
+  };
+  const commonNote = common ? html`<p class="hint lm-common">Padrão de ${commonN} de ${rows.length} links: ${[common.geo_mode && common.geo_mode !== "off" ? geoTxt(common) : "", common.block_vpn ? "Sem VPN" : ""].filter(Boolean).join(" · ")}. Só os links diferentes mostram etiqueta.</p>` : "";
+
   let list;
   if (rows.length) {
-    list = html`
+    list = html`${commonNote}
 <div class="card table-wrap lm-wrap">
 <table class="links-table lm-table">
   <colgroup><col><col class="lm-c-num"><col class="lm-c-num"><col class="lm-c-short"></colgroup>
@@ -313,10 +328,9 @@ ${q || domainFilter ? html`<p class="lm-clear"><a href="/links">Limpar busca</a>
       <td data-label="Link" class="lm-main">
         <a class="lm-title" href="/links/${l.id}">${l.title || `${l.domain_name}/${l.slashtag}`}</a>
         <div class="lm-dest" title="${l.destination}">${l.destination}</div>
-        ${l.track || (l.geo_mode && l.geo_mode !== "off") || l.block_vpn ? html`<div class="lm-tags">
+        ${l.track || protTags(l).length ? html`<div class="lm-tags">
           ${l.track ? html`<span class="badge badge-accent">Rastreado · ${NETWORKS[l.network]?.name || l.network}${l.track_source && l.track_source !== "ads" ? ` · ${SOURCES[l.track_source]}` : ""}</span>` : ""}
-          ${l.geo_mode && l.geo_mode !== "off" ? html`<span class="badge">${l.geo_mode === "block" ? "Bloqueado em" : "Só em"} ${geoSummary(l.geo_countries)}</span>` : ""}
-          ${l.block_vpn ? html`<span class="badge">Sem VPN</span>` : ""}
+          ${protTags(l).map((t) => html`<span class="badge">${t}</span>`)}
         </div>` : ""}
       </td>
       <td data-label="Cliques" class="num lm-num"><a href="/links/${l.id}" aria-label="Estatísticas de ${l.slashtag}: ${l.clicks} cliques">${l.clicks.toLocaleString("pt-BR")}</a></td>

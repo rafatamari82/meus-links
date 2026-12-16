@@ -547,7 +547,7 @@ class E2E(unittest.TestCase):
     def test_f06_block_countries(self):
         self.create("https://exemplo.com/geo1", "geobloq")
         self.set_geo("geobloq", "Bloquear os países marcados", ["Brasil", "Estados Unidos"])
-        expect(self.page.locator("tbody")).to_contain_text("Bloqueado em Brasil, Estados Unidos")
+        expect(self.page.locator("tbody")).to_contain_text("Bloqueado: Brasil, Estados Unidos")
         status, body = self.geo_hit("geobloq", "BR")
         self.assertEqual(status, 403)
         self.assertIn('alt="Oi, curioso!"', body)
@@ -760,6 +760,37 @@ class E2E(unittest.TestCase):
         p.locator("h1").click()
         expect(pop).to_be_hidden()
 
+    def test_t17_product_nicknames_and_empty_cards(self):
+        p = self.page
+        key = self.tracker_key()
+        code = "jellyfil_mw_dtc_v2"
+        self.assertTrue(p.request.get(f"{self.base}/pb/{key}/clickbank", params={"amount": "40", "txid": "JF1", "product": code}).text().startswith("ok"))
+        p.goto(self.base + "/results?p=all")
+        p.get_by_role("link", name="Renomear").click()
+        expect(p.get_by_role("heading", name="Nomes dos produtos")).to_be_visible()
+        p.get_by_label(code).fill("JellyFil")
+        p.locator("form.prod-row", has_text=code).get_by_role("button", name="Salvar").click()
+        expect(p.locator(".toast")).to_contain_text("Nome salvo: JellyFil")
+        p.goto(self.base + "/results?p=all")
+        expect(p.locator(".rank-name", has_text="JellyFil").first).to_have_attribute("title", code)
+        expect(p.locator("#f-product option", has_text="JellyFil")).to_have_count(1)
+        p.goto(self.base + "/sales?p=all")
+        expect(p.locator(".sale-main strong", has_text="JellyFil").first).to_be_visible()
+        # empty name brings the automatic one back
+        p.goto(self.base + "/products")
+        p.get_by_label(code).fill("")
+        p.locator("form.prod-row", has_text=code).get_by_role("button", name="Salvar").click()
+        expect(p.locator(".toast")).to_contain_text("Apelido removido")
+
+    def test_t18_links_tags_only_for_exceptions(self):
+        p = self.page
+        for i in range(4):
+            self.create("https://exemplo.com/tag%d" % i, slug="tagx%d" % i, title="Tag %d" % i)
+        p.goto(self.base + "/links?q=tagx")
+        expect(p.locator("tbody tr")).to_have_count(4)
+        # no protection on any: no geo/VPN tags and no default line
+        expect(p.locator(".lm-common")).to_have_count(0)
+
     def test_t02_newsbreak_csv_and_settings(self):
         p = self.page
         p.goto(self.base + "/tracking")
@@ -778,10 +809,10 @@ class E2E(unittest.TestCase):
         p = self.page
         p.goto(self.base + "/integrations")
         expect(p.get_by_text("App ntfy")).to_have_count(0)
-        expect(p.locator("main").get_by_role("link", name="Trackeamento")).to_have_count(0)
+        expect(p.locator("main").get_by_role("link", name="Rastreamento")).to_have_count(0)
         p.goto(self.base + "/settings")  # on a computer the sidebar has these, so Ajustes does not repeat them
         expect(p.get_by_role("heading", name="Mais")).to_be_hidden()
-        expect(p.locator("main").get_by_role("link", name=re.compile("^Trackeamento"))).to_be_hidden()
+        expect(p.locator("main").get_by_role("link", name=re.compile("^Rastreamento"))).to_be_hidden()
         p.goto(self.base + "/integrations")
         p.get_by_label("Token do bot").fill("isso-nao-e-token")
         p.get_by_role("button", name="Conectar").click()
@@ -954,7 +985,7 @@ class E2E(unittest.TestCase):
         self.assertLess(m.locator(".m-kpis").bounding_box()["y"] - (m.locator(".dash-filters").bounding_box()["y"] + m.locator(".dash-filters").bounding_box()["height"]), 40)
         bar.get_by_role("link", name="Vendas").click()
         expect(m.get_by_role("heading", name="Vendas", exact=True)).to_be_visible()
-        expect(bar.get_by_role("link", name="Trackeamento")).to_have_count(0)
+        expect(bar.get_by_role("link", name="Rastreamento")).to_have_count(0)
         m.goto(self.base + "/results")
         expect(m.locator("#p")).to_have_value("today")  # the Dashboard opens on today
         m.locator("#p").select_option(label="Tudo")
@@ -975,8 +1006,8 @@ class E2E(unittest.TestCase):
         expect(facts.locator("dt", has_text=re.compile("^Faturamento (hoje|no dia)$"))).to_be_visible()
         m.screenshot(path="/tmp/mobile-vendas.png")
         bar.get_by_role("link", name="Ajustes").click()
-        m.get_by_role("link", name=re.compile("^Trackeamento")).click()
-        expect(m.get_by_role("heading", name="Trackeamento", exact=True)).to_be_visible()
+        m.get_by_role("link", name=re.compile("^Rastreamento")).click()
+        expect(m.get_by_role("heading", name="Rastreamento", exact=True)).to_be_visible()
         expect(bar.get_by_role("link", name="Ajustes")).to_have_attribute("aria-current", "page")
         m.get_by_label("Postback da NewsBreak").fill("https://nb.exemplo.com/pb?c={clickid}&v={value}")
         m.get_by_role("button", name="Salvar postback").click()
