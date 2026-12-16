@@ -344,7 +344,7 @@ export async function googleCallback(c) {
   return c.redirect("/tracking#google");
 }
 
-// ---------------------------------------------------------------- the box on the Rastreamento page
+// ---------------------------------------------------------------- the box on the Trackeamento page
 
 export async function googleBox(c, s, extra = {}) {
   const statusP = c.db.prepare(

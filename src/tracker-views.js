@@ -346,7 +346,7 @@ function audienceSection(audience, m) {
   <h2 class="h-md">Público do Google Ads: idade e sexo</h2>
   ${any ? html`<p class="hint">Dados do próprio Google, no período escolhido. As conversões são as que o Google registrou, incluindo as vendas que o Gringa Ads envia para ele.</p>
   <div class="aud-grid">${table("Idade", audience.age, AGE_LABEL)}${table("Sexo", audience.gender, GENDER_LABEL)}</div>`
-    : html`<p class="muted">Ainda sem dados. Copie de novo o script em <a href="/tracking">Rastreamento</a> e cole no Google Ads por cima do antigo: a versão nova também manda idade e sexo.</p>`}
+    : html`<p class="muted">Ainda sem dados. Copie de novo o script em <a href="/tracking">Trackeamento</a> e cole no Google Ads por cima do antigo: a versão nova também manda idade e sexo.</p>`}
 </section>`;
 }
 
@@ -461,8 +461,8 @@ export function trackingView(c, { s, base, linkDomain, costCount, settingsError,
   const curOpt = (v, sel) => html`<option ${v === sel ? raw("selected") : ""}>${v}</option>`;
   const gTemplate = `https://${linkDomain}/SEU-LINK?src=google&cmp={campaignid}&adg={adgroupid}&ad={creative}&kw={keyword}&gclid={gclid}&lp={lpurl}`;
   const nbUrl = `https://${linkDomain}/SEU-LINK?src=newsbreak&cmp=__CAMPAIGN_NAME__&adg=__FLIGHT_NAME__&ad=__CREATIVE_NAME__&nbcb=__CALLBACK_PARAM__`;
-  return page({ ...c, section: "tracking" }, "Rastreamento", html`
-<header class="page-head"><div><h1 class="h-xl">Rastreamento</h1><p class="muted">Como o clique do anúncio chega até a venda, e a venda volta para o anúncio.</p></div></header>
+  return page({ ...c, section: "tracking" }, "Trackeamento", html`
+<header class="page-head"><div><h1 class="h-xl">Trackeamento</h1><p class="muted">Como o clique do anúncio chega até a venda, e a venda volta para o anúncio.</p></div></header>
 
 <section class="card pad">
   <h2 class="h-lg">Como funciona</h2>

@@ -833,10 +833,10 @@ class E2E(unittest.TestCase):
         p = self.page
         p.goto(self.base + "/integrations")
         expect(p.get_by_text("App ntfy")).to_have_count(0)
-        expect(p.locator("main").get_by_role("link", name="Rastreamento")).to_have_count(0)
+        expect(p.locator("main").get_by_role("link", name="Trackeamento")).to_have_count(0)
         p.goto(self.base + "/settings")  # on a computer the sidebar has these, so Ajustes does not repeat them
         expect(p.get_by_role("heading", name="Mais")).to_be_hidden()
-        expect(p.locator("main").get_by_role("link", name=re.compile("^Rastreamento"))).to_be_hidden()
+        expect(p.locator("main").get_by_role("link", name=re.compile("^Trackeamento"))).to_be_hidden()
         p.goto(self.base + "/integrations")
         p.get_by_label("Token do bot").fill("isso-nao-e-token")
         p.get_by_role("button", name="Conectar").click()
@@ -1009,7 +1009,7 @@ class E2E(unittest.TestCase):
         self.assertLess(m.locator(".m-kpis").bounding_box()["y"] - (m.locator(".dash-filters").bounding_box()["y"] + m.locator(".dash-filters").bounding_box()["height"]), 40)
         bar.get_by_role("link", name="Vendas").click()
         expect(m.get_by_role("heading", name="Vendas", exact=True)).to_be_visible()
-        expect(bar.get_by_role("link", name="Rastreamento")).to_have_count(0)
+        expect(bar.get_by_role("link", name="Trackeamento")).to_have_count(0)
         m.goto(self.base + "/results")
         expect(m.locator("#p")).to_have_value("today")  # the Dashboard opens on today
         m.locator("#p").select_option(label="Tudo")
@@ -1030,8 +1030,8 @@ class E2E(unittest.TestCase):
         expect(facts.locator("dt", has_text=re.compile("^Faturamento (hoje|no dia)$"))).to_be_visible()
         m.screenshot(path="/tmp/mobile-vendas.png")
         bar.get_by_role("link", name="Ajustes").click()
-        m.get_by_role("link", name=re.compile("^Rastreamento")).click()
-        expect(m.get_by_role("heading", name="Rastreamento", exact=True)).to_be_visible()
+        m.get_by_role("link", name=re.compile("^Trackeamento")).click()
+        expect(m.get_by_role("heading", name="Trackeamento", exact=True)).to_be_visible()
         expect(bar.get_by_role("link", name="Ajustes")).to_have_attribute("aria-current", "page")
         m.get_by_label("Postback da NewsBreak").fill("https://nb.exemplo.com/pb?c={clickid}&v={value}")
         m.get_by_role("button", name="Salvar postback").click()

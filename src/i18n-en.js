@@ -4,7 +4,7 @@
 export const EN = {
   // ---- navigation, page titles, common words
   "Resumo": "Overview", "Vendas": "Sales", "Gerenciador de Links": "Link Manager", "Gerenciador de links": "Link manager",
-  "Vídeos": "Videos", "Rastreamento": "Tracking", "Avisos e moeda": "Alerts & currency", "Domínios": "Domains",
+  "Vídeos": "Videos", "Trackeamento": "Tracking", "Avisos e moeda": "Alerts & currency", "Domínios": "Domains",
   "Ajustes": "Settings", "Sair": "Sign out", "Links": "Links", "Link": "Link", "Mais": "More", "Dashboard": "Dashboard",
   "Navegação": "Navigation", "Navegação principal": "Main navigation", "Idioma": "Language", "Idioma do painel": "Panel language",
   "Português": "Português", "English": "English", "Idioma: inglês.": "Language: English.", "Idioma: português.": "Idioma: português.",
