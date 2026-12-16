@@ -7,8 +7,6 @@
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
   "observability": { "enabled": true },
-  // Runs the Worker next to the database: a page makes several trips to D1, and each one is short there.
-  "placement": { "mode": "smart" },
   "d1_databases": [
     { "binding": "DB", "database_name": "meus-links" }
   ],
