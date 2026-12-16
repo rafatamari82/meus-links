@@ -63,6 +63,10 @@
     if (open) { closeTips(); open.focus(); }
   });
   document.addEventListener("click", function (e) {
+    var r = e.target.closest("[data-refresh]");
+    if (r) { r.classList.add("is-loading"); r.setAttribute("aria-busy", "true"); }
+  });
+  document.addEventListener("click", function (e) {
     var c = e.target.closest("[data-copy]");
     if (c) { e.preventDefault(); copy(c.getAttribute("data-copy"), c); return; }
     var o = e.target.closest("[data-open]");

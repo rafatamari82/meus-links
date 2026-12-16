@@ -186,9 +186,9 @@ export function resultsView(c, { s, range, byAd, srcFilter, netFilter = "", prod
   const maxNet = Math.max(1, ...networks.map((x) => Math.abs(x.revenue)));
   return page({ ...c, section: "results" }, "Resumo", html`
 <header class="page-head dash-head">
-  <div><h1 class="h-xl">Resumo</h1></div>
-  <div class="refresh-box"><span class="muted small refresh-when">Atualizado em ${new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10).split("-").reverse().join("/")} às ${hhmm(new Date().toISOString())}<br>dólar do dia R$ ${Number(s.usd_brl).toFixed(2).replace(".", ",")}${s.rate_at ? "" : " (não atualizado)"}</span>
-  <a class="btn btn-primary" href="/results?${new URLSearchParams({ ...base, ...(srcFilter ? { source: srcFilter } : {}), ...(byAd ? { by: "ad" } : {}), refresh: "1" })}">Atualizar</a></div>
+  <div><h1 class="h-xl">Resumo</h1>
+  <p class="dash-meta"><span>Atualizado às ${hhmm(new Date().toISOString())}</span><span class="dash-dot" aria-hidden="true">·</span><span>US$ 1 = R$ ${Number(s.usd_brl).toFixed(2).replace(".", ",")}${s.rate_at ? "" : " (cotação não atualizada)"}</span>
+  <a class="btn btn-secondary btn-sm btn-refresh" data-refresh href="/results?${new URLSearchParams({ ...base, ...(srcFilter ? { source: srcFilter } : {}), ...(byAd ? { by: "ad" } : {}), refresh: "1" })}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/></svg>Atualizar</a></p></div>
 </header>
 ${empty}
 <form class="card pad dash-filters" method="get" data-range>
