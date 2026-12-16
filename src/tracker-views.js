@@ -162,9 +162,9 @@ function perfChart(sr, cur, keep) {
   const fmt2 = (v) => (second.money ? fmtMoney(v, cur) : String(v));
   const empty = !totCur.rev && !totCur.two && !totPrev.rev && !totPrev.two;
   const isWeek = sr.metric === "dw";
-  return html`<section class="card desktop-only perf">
+  return html`<section class="card desktop-only perf" id="perf">
   <div class="perf-head"><h2 class="h-md">${isWeek ? "Vendas por dia da semana" : "Desempenho"}</h2></div>
-  <form class="perf-ctrl" method="get" action="/results">
+  <form class="perf-ctrl" method="get" action="/results#perf">
     ${Object.entries(keep).map(([k, v]) => html`<input type="hidden" name="${k}" value="${v}">`)}
     <label for="perf-m">Métricas</label>
     <select id="perf-m" name="chart" data-autosubmit-select>
@@ -172,7 +172,11 @@ function perfChart(sr, cur, keep) {
       <option value="rv" ${sr.metric === "rv" ? raw("selected") : ""}>Faturamento e vendas</option>
       <option value="rc" ${sr.metric === "rc" ? raw("selected") : ""}>Faturamento e gasto</option>
     </select>
-    <span class="perf-time"><strong>Tempo</strong> ${isWeek ? sr.rangeLabel : `${sr.curLabel}${sr.prev ? ` x ${sr.prevLabel}` : ""}`}</span>
+    ${isWeek ? html`<label for="perf-wp">Período</label>
+    <select id="perf-wp" name="wp" data-autosubmit-select>
+      ${sr.wkPreset === "custom" ? html`<option value="" selected>${sr.rangeLabel}</option>` : ""}
+      ${[["today", "Hoje"], ["yesterday", "Ontem"], ["7d", "Últimos 7 dias"], ["30d", "Últimos 30 dias"], ["month", "Este mês"], ["all", "Tudo"]].map(([v, l]) => html`<option value="${v}" ${sr.wkPreset === v ? raw("selected") : ""}>${l}</option>`)}
+    </select>` : html`<span class="perf-time"><strong>Tempo</strong> ${sr.curLabel}${sr.prev ? ` x ${sr.prevLabel}` : ""}</span>`}
     <noscript><button class="btn btn-secondary btn-sm" type="submit">Ver</button></noscript>
   </form>
   ${isWeek ? weekChart(sr, cur) : empty ? html`<p class="muted pad">Sem vendas nem gasto neste período.</p>` : html`
@@ -320,7 +324,7 @@ ${networks.length ? html`<div class="net-cards mobile-only">${networks.map((n) =
   </div>
 </div>
 
-${perfChart({ ...series, rangeLabel: RANGE_LABEL[range.preset] || `${range.from} a ${range.to}` }, cur, { ...base, ...withSrc, ...withBy })}
+${perfChart({ ...series, rangeLabel: RANGE_LABEL[series.wkPreset] || `${series.wkFrom} a ${series.wkTo}` }, cur, { ...base, ...withSrc, ...withBy })}
 ${audienceSection(audience, m, cur)}
 <section class="card table-wrap desktop-only">
   <div class="table-head">

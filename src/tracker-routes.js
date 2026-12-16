@@ -642,6 +642,10 @@ export async function resultsPage(c) {
   const s0 = await getSettings(c.db, c);
   const s = force ? await freshRates(c, s0, { force }) : ratesLater(c, s0);
   const range = readRange(c.url.searchParams, "today"); // the Dashboard opens on today
+  // The weekday chart can have its own period (its "Período" menu), without changing the rest of the page.
+  const WK = ["today", "yesterday", "7d", "30d", "month", "all"];
+  const wkPreset = WK.includes(c.url.searchParams.get("wp")) ? c.url.searchParams.get("wp") : null;
+  const wkRange = wkPreset ? readRange(new URLSearchParams({ p: wkPreset })) : range;
   const byAd = c.url.searchParams.get("by") === "ad";
   const srcFilter = c.url.searchParams.get("source") || "";
   const netFilter = T.NETWORKS[c.url.searchParams.get("network")] ? c.url.searchParams.get("network") : "";
@@ -689,7 +693,7 @@ export async function resultsPage(c) {
     `select coalesce(v.product, '') as product, v.type, v.currency, sum(v.amount_cents) as cents, count(*) as n
      from tk_conversions v left join tk_clicks k on k.id = v.click_id
      where v.at >= ? and v.at < ?${srcSql}${vSql} group by 1, v.type, v.currency`,
-    ).bind(range.start, range.end, ...(srcFilter ? [srcFilter] : []), ...vArgs),
+    ).bind(wkRange.start, wkRange.end, ...(srcFilter ? [srcFilter] : []), ...vArgs),
     db.prepare("select distinct product from tk_conversions where product is not null order by product limit 200"),
     db.prepare("select distinct source from tk_clicks"),
     db.prepare(
@@ -779,7 +783,7 @@ export async function resultsPage(c) {
     if (r.type === "sale" || r.type === "upsell") week[r.w] += r.n;
     weekRev[r.w] += sumRev(r.type, conv(r.cents, r.currency));
   }
-  const series = { ...cmp, metric, week, weekRev, cur: pick(cmp.curKeys), prev: cmp.prevKeys ? pick(cmp.prevKeys) : null };
+  const series = { ...cmp, metric, week, weekRev, wkPreset: wkRange.preset, wkOwn: !!wkPreset, wkFrom: wkRange.from, wkTo: wkRange.to, cur: pick(cmp.curKeys), prev: cmp.prevKeys ? pick(cmp.prevKeys) : null };
 
   const hasAny = hasAnyRows[0]?.n || 0;
   // Per network, for the cards: networks of tracked links plus any that sent a sale in the period.

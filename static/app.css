@@ -867,3 +867,4 @@ dialog.ip-dialog[open] { display: flex; }
 .wk-bar { cursor: default; outline: none; }
 .wk-bar:focus-visible rect:not(.wk-hit) { stroke: var(--color-text); stroke-width: 2; }
 .wk-tip { position: absolute; z-index: 5; transform: translate(-50%, -100%); padding: 6px 10px; border-radius: 8px; background: #0a0a0a; color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+.perf-ctrl label[for="perf-wp"] { margin-left: var(--space-4); }

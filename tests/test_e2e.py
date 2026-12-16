@@ -822,7 +822,7 @@ class E2E(unittest.TestCase):
         p.goto(self.base + "/results?p=7d")
         perf = p.locator("section.perf")
         expect(perf.get_by_role("heading", name="Vendas por dia da semana")).to_be_visible()
-        expect(perf.locator(".perf-time")).to_contain_text("Últimos 7 dias")
+        expect(perf.get_by_label("Período")).to_have_value("7d")  # follows the page's period until changed here
         expect(perf.locator(".wk-bar")).to_have_count(7)
         # hovering a bar shows the day's sales and revenue
         bar = perf.locator(".wk-bar").filter(has=p.locator(".wk-val")).first
@@ -835,6 +835,12 @@ class E2E(unittest.TestCase):
         p.mouse.move(5, 5)
         expect(tip).to_be_hidden()
         expect(perf.locator(".wk-legend")).to_contain_text("% de vendas")
+        # its own period menu: changes only this chart, the page's period stays
+        perf.get_by_label("Período").select_option(label="Tudo")
+        p.wait_for_url(re.compile(r"wp=all"))
+        expect(p.locator("section.perf").get_by_label("Período")).to_have_value("all")
+        expect(p.locator("#p")).to_have_value("7d")
+        perf = p.locator("section.perf")
         # the old charts are still in the menu
         perf.get_by_label("Métricas").select_option("rv")
         expect(p.locator("section.perf").get_by_role("heading", name="Desempenho")).to_be_visible()
