@@ -11,8 +11,11 @@ import * as TV from "./tracker-views.js";
 const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
 const SP_OFFSET_H = 3; // America/Sao_Paulo is UTC-3 all year
 
-export async function getSettings(db) {
-  const rows = (await db.prepare("select key, value from settings where key like 'tk_%'").all()).results;
+export async function getSettings(db, c) {
+  // The page load already brought these rows with the user (index.js currentUser); used once, then read fresh.
+  const pre = c?.settingsRows;
+  if (c) c.settingsRows = undefined;
+  const rows = pre || (await db.prepare("select key, value from settings where key like 'tk_%'").all()).results;
   const s = Object.fromEntries(rows.map((r) => [r.key.slice(3), r.value]));
   if (!s.key) {
     await db.prepare("insert or ignore into settings (key, value) values ('tk_key', ?)").bind(randomToken(24)).run();
@@ -180,7 +183,7 @@ export function trackClick(c, link, { country, device }) {
 // ---------------------------------------------------------------- public endpoints
 
 async function checkKey(c, key) {
-  const s = await getSettings(c.db);
+  const s = await getSettings(c.db, c);
   return safeEqual(String(key || ""), s.key) ? s : null;
 }
 
@@ -635,7 +638,7 @@ const sumRev = (type, cents) => (type === "refund" || type === "chargeback" ? -c
 
 export async function resultsPage(c) {
   const force = c.url.searchParams.get("refresh") === "1";
-  const s0 = await getSettings(c.db);
+  const s0 = await getSettings(c.db, c);
   const s = force ? await freshRates(c, s0, { force }) : ratesLater(c, s0);
   const range = readRange(c.url.searchParams, "today"); // the Dashboard opens on today
   const byAd = c.url.searchParams.get("by") === "ad";
@@ -650,6 +653,7 @@ export async function resultsPage(c) {
   const adGroup = byAd ? ", ad" : "";
   const srcSql = srcFilter ? " and coalesce(k.source, 'none') = ?" : "";
   const cmp = compareWindow(range);
+  const aliasesP = productAliases(c.db); // runs alongside the batch below
   // Every query goes to the database in one round trip (it is far away, so each trip costs).
   const [clicks, convs, costs, nameRows, dRows, cRows, hasAnyRows, netRows, linkNets, pRows, prodNameRows, srcRows, demoRows, lifeRows, linkClickRows] = (await db.batch([
     db.prepare(
@@ -791,7 +795,7 @@ export async function resultsPage(c) {
   }
   const products = [...prods.values()].sort((a, b) => b.revenue - a.revenue);
   const productNames = prodNameRows.map((r) => r.product);
-  const aliases = await productAliases(c.db);
+  const aliases = await aliasesP;
   const sources = srcRows.map((r) => r.source);
   if (srcFilter && !sources.includes(srcFilter)) sources.push(srcFilter);
   return c.respond(TV.resultsView(c.view(), { s, range, byAd, srcFilter, netFilter, prodFilter, list, tot, series, hasAny, sources, networks, products, productNames, aliases, money, lifetimeBrl, linkClicks, audience: { age: [...audience.age.values()], gender: [...audience.gender.values()] } }));
@@ -829,13 +833,14 @@ export async function productsPost(c) {
 }
 
 export async function salesPage(c) {
-  const s = ratesLater(c, await getSettings(c.db));
+  const s = ratesLater(c, await getSettings(c.db, c));
   const range = readRange(c.url.searchParams, "today"); // Vendas opens on today
   const network = T.NETWORKS[c.url.searchParams.get("network")] ? c.url.searchParams.get("network") : "";
   const linkId = c.url.searchParams.get("link") || "";
   const link = linkId ? await c.db.prepare(
     "select l.id, l.title, l.slashtag, d.full_name as host from links l join domains d on d.id = l.domain_id where l.id = ? and l.user_id = ?",
   ).bind(linkId, c.user.id).first() : null;
+  const aliasesP = productAliases(c.db);
   const [sales, events, dayRows] = (await c.db.batch([
     c.db.prepare(
       `select v.*, k.source, k.campaign, k.ad, k.keyword, coalesce(k.country, v.country) as country from tk_conversions v left join tk_clicks k on k.id = v.click_id
@@ -855,21 +860,23 @@ export async function salesPage(c) {
     x.revenue += sumRev(r.type, T.convert(r.cents || 0, r.currency, s.currency, s));
   }
   for (const v of sales) v.day = new Date(Date.parse(v.at) - SP_OFFSET_H * 36e5).toISOString().slice(0, 10);
-  return c.respond(TV.salesView(c.view(), { s, range, sales, events, network, link, days, today: spToday(), aliases: await productAliases(c.db) }));
+  return c.respond(TV.salesView(c.view(), { s, range, sales, events, network, link, days, today: spToday(), aliases: await aliasesP }));
 }
 
 export async function integrationsPage(c, extra = {}, status = 200) {
-  const s = await getSettings(c.db);
+  const s = await getSettings(c.db, c);
   const devices = (await c.db.prepare("select id, label, created_at, last_ok_at from push_subs order by created_at").all()).results;
   return c.respond(TV.integrationsView(c.view(), { s, devices, ...extra }), status);
 }
 
 export async function trackingPage(c, extra = {}, status = 200) {
-  const s = await getSettings(c.db);
-  const d = await c.db.prepare("select full_name from domains where user_id = ? and active = 1 order by is_default desc, type asc limit 1")
-    .bind(c.user.id).first();
-  const costCount = (await c.db.prepare("select source, count(*) as n, max(updated_at) as last from tk_costs group by source").all()).results;
-  const google = await GA.googleBox(c, s, extra);
+  const s = await getSettings(c.db, c);
+  const [d, costRows, google] = await Promise.all([
+    c.db.prepare("select full_name from domains where user_id = ? and active = 1 order by is_default desc, type asc limit 1").bind(c.user.id).first(),
+    c.db.prepare("select source, count(*) as n, max(updated_at) as last from tk_costs group by source").all(),
+    GA.googleBox(c, s, extra),
+  ]);
+  const costCount = costRows.results;
   return c.respond(TV.trackingView(c.view(), {
     s, base: `https://${c.panelHost()}`, linkDomain: d?.full_name || c.panelHost(), costCount, google, ...extra,
   }), status);
@@ -903,7 +910,7 @@ export async function integrationsPost(c, action) {
       return c.redirect("/integrations");
     }
     // Try the key right away, so you see whether it works.
-    const s = await getSettings(c.db);
+    const s = await getSettings(c.db, c);
     try {
       const { usd, eur } = await RATE_SOURCES[0][1](c.env.__ratesFetch || fetch, { ...s, awesome_token: token });
       if (!okRate(usd) || !okRate(eur)) throw new Error("valor fora do esperado");
@@ -931,14 +938,14 @@ export async function integrationsPost(c, action) {
       for (const k of ["tg_token", "tg_chat", "tg_name"]) await setSetting(c.db, k, "");
       c.flash("success", "Avisos pelo Telegram desligados.");
     } else {
-      const s = await getSettings(c.db);
+      const s = await getSettings(c.db, c);
       const token = String(f.get("token") || "").trim() || s.tg_token;
       const err = await telegramConnect(c, token);
       if (err) return integrationsPage(c, { tgError: err }, 422);
       c.flash("success", "Telegram conectado. Toque em Testar.");
     }
   } else if (action === "notify-test") {
-    const s = await getSettings(c.db);
+    const s = await getSettings(c.db, c);
     const r = await notify(c.db, s, { ...messageFrom(s, T.SAMPLE_VARS, false), vars: T.SAMPLE_VARS }, c.env.__notifyFetch || fetch, { email: c.env.EMAIL, emailTo: c.env.EMAIL_TO, panel: `https://${c.panelHost()}` });
     const where = [r.phones ? `${r.phones} celular(es)` : "", r.email ? "e-mail" : "", r.telegram ? "Telegram" : ""].filter(Boolean).join(", ");
     if (!r.sent) c.flash("error", "Nenhum aviso configurado ainda.");
@@ -1019,14 +1026,14 @@ async function currentPlatforms(c, s) {
 }
 
 export async function platformsPage(c) {
-  const s = await getSettings(c.db);
+  const s = await getSettings(c.db, c);
   return c.respond(TV.platformsView(c.view(), { selected: await currentPlatforms(c, s) }));
 }
 
 export async function platformsPost(c) {
   const f = await c.form();
   const picked = [...new Set(f.getAll("net").map(String))].filter((n) => T.NETWORKS[n] && n !== "other");
-  const before = await currentPlatforms(c, await getSettings(c.db));
+  const before = await currentPlatforms(c, await getSettings(c.db, c));
   await setSetting(c.db, "platforms", picked.join(","));
   const added = picked.filter((n) => !before.includes(n));
   if (!picked.length) {
@@ -1037,7 +1044,7 @@ export async function platformsPost(c) {
 }
 
 export async function platformsSetupPage(c) {
-  const s = await getSettings(c.db);
+  const s = await getSettings(c.db, c);
   const selected = await currentPlatforms(c, s);
   const added = String(c.url.searchParams.get("new") || "").split(",").filter((n) => selected.includes(n));
   return c.respond(TV.platformsSetupView(c.view(), { s, base: `https://${c.panelHost()}`, selected, added }));
@@ -1051,7 +1058,7 @@ const validSub = (endpoint, p256dh, auth) =>
 /** The app, opened on a phone that already allowed notifications, re-sends its current push address (silent). */
 /** The public VAPID key, so the app can sign the phone up again on its own when the browser dropped it. */
 export async function pushKey(c) {
-  const s = await getSettings(c.db);
+  const s = await getSettings(c.db, c);
   return new Response(s.vapid.publicKey, { headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" } });
 }
 
@@ -1103,7 +1110,7 @@ export async function clicksPage(c) {
 export async function linkSales(c, linkIds) {
   const out = new Map();
   if (!linkIds.length) return out;
-  const s = await getSettings(c.db);
+  const s = await getSettings(c.db, c);
   const ph = linkIds.map(() => "?").join(",");
   const today = utcStart(spToday());
   const yesterday = utcStart(addDays(spToday(), -1));

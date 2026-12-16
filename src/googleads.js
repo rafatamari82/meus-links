@@ -347,6 +347,9 @@ export async function googleCallback(c) {
 // ---------------------------------------------------------------- the box on the Rastreamento page
 
 export async function googleBox(c, s, extra = {}) {
+  const statusP = c.db.prepare(
+    "select sum(case when gads_sent_at is not null then 1 else 0 end) as sent, sum(case when gads_sent_at is null and gads_error is not null then 1 else 0 end) as failed from tk_conversions",
+  ).first();
   const g = await gConfig(c);
   const cv = c.view();
   const e = extra.gErrors || {};
@@ -354,9 +357,7 @@ export async function googleBox(c, s, extra = {}) {
   const field = (name, label, attrs, hint = "") => html`<div class="field"><label for="g-${name}">${label}</label>
     <input id="g-${name}" name="${name}" ${raw(attrs)} ${e[name] ? raw(`aria-invalid="true" aria-describedby="g-${name}-err"`) : ""}>
     ${fieldError(`g-${name}-err`, e[name])}${hint ? html`<p class="hint">${hint}</p>` : ""}</div>`;
-  const status = (await c.db.prepare(
-    "select sum(case when gads_sent_at is not null then 1 else 0 end) as sent, sum(case when gads_sent_at is null and gads_error is not null then 1 else 0 end) as failed from tk_conversions",
-  ).first()) || {};
+  const status = (await statusP) || {};
 
   let inner;
   if (!g.refresh) {

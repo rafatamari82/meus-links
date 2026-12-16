@@ -7,10 +7,13 @@ import { freshRates, getSettings, ratesLater, setSetting } from "./tracker-route
 const chev = raw('<svg class="row-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>');
 
 export async function settingsPage(c) {
-  const s = ratesLater(c, await getSettings(c.db));
+  const s = ratesLater(c, await getSettings(c.db, c));
   const nets = Object.keys(NETWORKS).filter((n) => n !== "other"); // every network the panel supports
-  const devices = (await c.db.prepare("select count(*) as n from push_subs").first()).n;
-  const ipBlocks = (await c.db.prepare("select ip, created_at from ip_blocks where user_id = ? order by created_at desc").bind(c.user.id).all()).results;
+  const [dev, ipRows] = await Promise.all([
+    c.db.prepare("select count(*) as n from push_subs").first(),
+    c.db.prepare("select ip, created_at from ip_blocks where user_id = ? order by created_at desc").bind(c.user.id).all(),
+  ]);
+  const devices = dev.n, ipBlocks = ipRows.results;
   return c.respond(settingsView(c.view(), { s, nets, devices, ipBlocks, openIps: c.url.searchParams.has("ips"), email: c.user.email, emailReady: !!c.env.EMAIL, emailTo: c.env.EMAIL_TO || "" }));
 }
 
@@ -120,7 +123,7 @@ export async function settingsPost(c, action) {
     await setSetting(c.db, "currency", cur);
     c.flash("success", cur === "USD" ? "Valores em dólar." : "Valores em real.");
   } else if (action === "rate") {
-    const before = await getSettings(c.db);
+    const before = await getSettings(c.db, c);
     const after = await freshRates(c, before, { force: true });
     if (after.rate_at && after.rate_at !== before.rate_at) c.flash("success", `Dólar atualizado: R$ ${after.usd_brl.toFixed(4).replace(".", ",")}.`);
     else c.flash("error", `Não consegui buscar a cotação agora (${after.rate_err || "sem resposta"}).`);
@@ -137,7 +140,7 @@ export async function settingsPost(c, action) {
   } else if (action === "mute") {
     const n = String(f.get("network") || "");
     if (NETWORKS[n]) {
-      const s = await getSettings(c.db);
+      const s = await getSettings(c.db, c);
       const muted = new Set(s.notify_muted);
       if (f.get("on")) muted.delete(n); else muted.add(n);
       await setSetting(c.db, "notify_muted", [...muted].join(","));

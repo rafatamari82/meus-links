@@ -82,7 +82,13 @@ async function ensureSchema(db) {
   return schemaReady;
 }
 
+let secretCache = null;
 async function getSecret(db) {
+  if (secretCache) return secretCache;
+  secretCache = await readSecret(db);
+  return secretCache;
+}
+async function readSecret(db) {
   const row = await db.prepare("select value from settings where key = 'secret'").first();
   if (row) return row.value;
   // First run: generate and keep a signing secret. No setup step for the owner.
@@ -340,7 +346,14 @@ async function serveShort(c, slashtag) {
 async function currentUser(c) {
   const s = await readSession(c.secret, c.cookies.s);
   if (!s) return null;
-  return c.db.prepare("select * from users where id = ?").bind(s.uid).first();
+  if (c.req.method !== "GET") return c.db.prepare("select * from users where id = ?").bind(s.uid).first();
+  // Page loads: the user and the settings every page reads come back in one trip to the database.
+  const [u, st] = await c.db.batch([
+    c.db.prepare("select * from users where id = ?").bind(s.uid),
+    c.db.prepare("select key, value from settings where key like 'tk_%'"),
+  ]);
+  c.settingsRows = st.results;
+  return u.results?.[0] || null;
 }
 
 async function startSession(c, uid) {
@@ -493,13 +506,17 @@ async function login(c) {
 async function linksPage(c) {
   const q = (c.url.searchParams.get("q") || "").trim();
   const domainFilter = c.url.searchParams.get("domain") || "";
-  const rows = await listLinks(c, q, domainFilter);
+  const [rows, tot, domains, activeDomains] = await Promise.all([
+    listLinks(c, q, domainFilter),
+    c.db.prepare("select count(*) as n, coalesce(sum(clicks), 0) as clicks from links where user_id = ?").bind(c.user.id).first(),
+    userDomains(c),
+    userDomains(c, true),
+  ]);
   const sales = await TR.linkSales(c, rows.filter((l) => l.track).map((l) => l.id));
   for (const l of rows) l.sales = sales.get(l.id) || null;
-  const tot = await c.db.prepare("select count(*) as n, coalesce(sum(clicks), 0) as clicks from links where user_id = ?").bind(c.user.id).first();
   const total = tot.n;
   return c.respond(V.linksView(c.view(), {
-    rows, total, totalClicks: tot.clicks, q, domainFilter, domains: await userDomains(c), activeDomains: await userDomains(c, true),
+    rows, total, totalClicks: tot.clicks, q, domainFilter, domains, activeDomains,
     newId: c.url.searchParams.get("new"),
   }));
 }

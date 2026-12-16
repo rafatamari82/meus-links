@@ -65,7 +65,7 @@ export async function refreshVideos(c, key, ids, fetcher = c.env.__ytFetch || fe
 
 /** Every half hour (cron): refresh videos older than 6 hours. */
 export async function scheduledVideos(c) {
-  const s = await getSettings(c.db);
+  const s = await getSettings(c.db, c);
   const key = await apiKey(c, s);
   if (!key) return;
   const old = new Date(Date.now() - STALE_MS).toISOString();
@@ -78,7 +78,7 @@ export async function scheduledVideos(c) {
 const sumRev = (type, cents) => (type === "refund" || type === "chargeback" ? -cents : cents);
 
 export async function videosPage(c, extra = {}, status = 200) {
-  const s = await getSettings(c.db);
+  const s = await getSettings(c.db, c);
   const range = readRange(c.url.searchParams, "7d");
   const key = await apiKey(c, s);
   const links = (await c.db.prepare(
@@ -138,7 +138,7 @@ export async function videosPost(c) {
     return c.redirect("/videos");
   }
   if (action === "refresh") {
-    const s = await getSettings(c.db);
+    const s = await getSettings(c.db, c);
     const key = await apiKey(c, s);
     const ids = (await c.db.prepare("select distinct video_id as id from links where user_id = ? and video_id is not null").bind(c.user.id).all()).results.map((r) => r.id);
     const err = key && ids.length ? await refreshVideos(c, key, ids) : "";
