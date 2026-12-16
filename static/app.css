@@ -848,8 +848,8 @@ dialog.ip-dialog[open] { display: flex; }
 .page-head + .click-list { margin-top: var(--space-4); }
 
 /* Vendas por dia da semana */
-.wk-bar rect:not(.wk-hit) { fill: #0c7aa3; rx: 4px; }
-.wk-bar:hover rect:not(.wk-hit) { fill: #096486; }
+.wk-bar rect:not(.wk-hit) { fill: #03384b; }
+.wk-bar:hover rect:not(.wk-hit) { fill: #0a5571; }
 .wk-val { font-family: var(--font-sans); font-size: 13px; font-weight: 700; fill: var(--color-text); }
 .wk-axl { font-family: var(--font-sans); font-size: 13px; fill: var(--color-text-muted); }
 .wk-axr { font-family: var(--font-sans); font-size: 13px; fill: #b35c00; }
@@ -858,7 +858,7 @@ dialog.ip-dialog[open] { display: flex; }
 .wk-legend { justify-content: center; }
 .lg-dot { width: 14px; height: 14px; border-radius: 50%; }
 .lg-dot-pct { background: #f5a524; }
-.lg-dot-bar { background: #0c7aa3; }
+.lg-dot-bar { background: #03384b; }
 .per-top { margin: var(--space-4) 0 var(--space-4); }
 
 /* tooltip of the weekday chart: shows at once over the bar or its number */

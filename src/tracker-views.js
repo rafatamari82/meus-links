@@ -94,7 +94,7 @@ function weekChart(sr, cur) {
   const step = Math.max(1, Math.ceil(stepOf(Math.max(...v, 1))));
   const maxL = step * Math.max(1, Math.ceil(Math.max(...v, 1) / step));
   const nTicks = Math.round(maxL / step);
-  const slot = pw / 7, bw = Math.min(40, slot * 0.38); // slim bars, as in the reference
+  const slot = pw / 7, bw = Math.min(24, slot * 0.2); // thin, square bars, as in the reference
   const cx = (i) => L + slot * i + slot / 2;
   const yL = (x) => T + ph - (ph * x) / maxL;
   const yR = (p) => T + ph - ph * p; // p from 0 to 1
@@ -115,7 +115,7 @@ function weekChart(sr, cur) {
     ${Array.from({ length: 11 }, (_, i) => html`<text class="wk-axr" x="${W - R + 10}" y="${(yR(i / 10) + 4).toFixed(1)}">${i * 10}%</text>`)}
     ${v.map((x, i) => { const tip = `${full[i]}: ${n0(x)} ${x === 1 ? "venda" : "vendas"} · ${fmtMoney(sr.weekRev?.[i] || 0, cur)}`; return html`<g class="wk-bar" data-wk-tip="${tip}" aria-label="${tip}" tabindex="0" role="img">
       <rect class="wk-hit" x="${(cx(i) - slot / 2).toFixed(1)}" y="${T - 30}" width="${slot.toFixed(1)}" height="${(ph + 30).toFixed(1)}"/>
-      <rect x="${(cx(i) - bw / 2).toFixed(1)}" y="${yL(x).toFixed(1)}" width="${bw.toFixed(1)}" height="${(T + ph - yL(x)).toFixed(1)}" rx="5"/>
+      <rect x="${(cx(i) - bw / 2).toFixed(1)}" y="${yL(x).toFixed(1)}" width="${bw.toFixed(1)}" height="${(T + ph - yL(x)).toFixed(1)}"/>
       ${x ? html`<text class="wk-val" x="${cx(i).toFixed(1)}" y="${(yL(x) - 7).toFixed(1)}" text-anchor="middle">${n0(x)}</text>` : ""}
       <text class="perf-axx" x="${cx(i).toFixed(1)}" y="${H - 14}" text-anchor="middle">${days[i]}</text></g>`; })}
     <path class="wk-line" d="${path}"/>
