@@ -815,6 +815,20 @@ class E2E(unittest.TestCase):
         expect(p.locator("html")).to_have_attribute("lang", "pt-BR")
         expect(p.locator(".sidebar")).to_contain_text("Resumo")
 
+    def test_t20_sales_by_weekday_chart(self):
+        p = self.page
+        key = self.tracker_key()
+        self.assertTrue(p.request.get(f"{self.base}/pb/{key}/clickbank", params={"amount": "30", "txid": "WK1", "product": "Semana"}).text().startswith("ok"))
+        p.goto(self.base + "/results?p=7d")
+        perf = p.locator("section.perf")
+        expect(perf.get_by_role("heading", name="Vendas por dia da semana")).to_be_visible()
+        expect(perf.locator(".perf-time")).to_contain_text("Últimos 7 dias")
+        expect(perf.locator(".wk-bar")).to_have_count(7)
+        expect(perf.locator(".wk-legend")).to_contain_text("% de vendas")
+        # the old charts are still in the menu
+        perf.get_by_label("Métricas").select_option("rv")
+        expect(p.locator("section.perf").get_by_role("heading", name="Desempenho")).to_be_visible()
+
     def test_t02_newsbreak_csv_and_settings(self):
         p = self.page
         p.goto(self.base + "/tracking")
@@ -1192,7 +1206,7 @@ class E2E(unittest.TestCase):
 
     def test_t15_performance_chart(self):
         p = self.page
-        p.goto(self.base + "/results?p=month")
+        p.goto(self.base + "/results?p=month&chart=rv")
         perf = p.locator("section.perf")
         expect(perf.get_by_role("heading", name="Desempenho")).to_be_visible()
         expect(perf).to_contain_text("Este mês x Mês passado")
@@ -1212,10 +1226,10 @@ class E2E(unittest.TestCase):
         p.wait_for_url(re.compile(r"chart=rc"))
         expect(p.locator("section.perf .perf-foot")).to_contain_text("Gasto:")
         expect(p.locator("#p")).to_have_value("month")  # the period stays
-        p.goto(self.base + "/results?p=today")
+        p.goto(self.base + "/results?p=today&chart=rv")
         expect(p.locator("section.perf")).to_contain_text("Hoje x Ontem")
         p.locator("section.perf").screenshot(path="/tmp/perf-today.png")
-        p.goto(self.base + "/results?p=7d")
+        p.goto(self.base + "/results?p=7d&chart=rv")
         expect(p.locator("section.perf")).to_contain_text("7 dias anteriores")
 
     def test_t11_google_script_uploads_sales(self):

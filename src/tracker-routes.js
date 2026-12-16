@@ -656,7 +656,7 @@ export async function resultsPage(c) {
   const cmp = compareWindow(range);
   const aliasesP = productAliases(c.db); // runs alongside the batch below
   // Every query goes to the database in one round trip (it is far away, so each trip costs).
-  const [clicks, convs, costs, nameRows, dRows, cRows, hasAnyRows, netRows, linkNets, pRows, prodNameRows, srcRows, demoRows, lifeRows, linkClickRows] = (await db.batch([
+  const [clicks, convs, costs, nameRows, dRows, cRows, hasAnyRows, netRows, linkNets, pRows, prodNameRows, srcRows, demoRows, lifeRows, linkClickRows, weekRows] = (await db.batch([
     db.prepare(
     `select source, coalesce(campaign, '') as campaign${adCol}, count(*) as n from tk_clicks
      where at >= ? and at < ?${netFilter ? " and link_id in (select id from links where network = ?)" : ""} group by source, campaign${adGroup}`,
@@ -699,6 +699,12 @@ export async function resultsPage(c) {
     db.prepare("select type, currency, sum(amount_cents) as cents from tk_conversions group by type, currency"),
     // every short link's clicks from people in the period (no robots, nothing blocked), tracked or not
     db.prepare("select count(*) as n from clicks where at >= ? and at < ? and is_bot = 0 and blocked = 0").bind(range.start, range.end),
+    // sales and upsells per day of the week (0 = Sunday), São Paulo time, with the page's filters
+    db.prepare(
+    `select cast(strftime('%w', datetime(v.at, '-${SP_OFFSET_H} hours')) as integer) as w, count(*) as n
+     from tk_conversions v left join tk_clicks k on k.id = v.click_id
+     where v.at >= ? and v.at < ? and v.type in ('sale', 'upsell')${srcSql}${vSql} group by 1`,
+    ).bind(range.start, range.end, ...(srcFilter ? [srcFilter] : []), ...vArgs),
   ])).map((r) => r.results || []);
   const linkClicks = linkClickRows[0]?.n || 0;
   const lifetimeBrl = lifeRows.reduce((a, r) => a + sumRev(r.type, T.convert(r.cents || 0, r.currency, "BRL", s)), 0);
@@ -765,8 +771,10 @@ export async function resultsPage(c) {
   }
   for (const r of cRows) add(cmp.hourly ? `${r.d} 00` : r.d).cost += conv(r.cents, r.currency);
   const pick = (keys) => keys.map((k) => ({ k, ...(bucket[k] || { rev: 0, sales: 0, cost: 0 }) }));
-  const metric = c.url.searchParams.get("chart") === "rc" ? "rc" : "rv";
-  const series = { ...cmp, metric, cur: pick(cmp.curKeys), prev: cmp.prevKeys ? pick(cmp.prevKeys) : null };
+  const metric = ["rv", "rc"].includes(c.url.searchParams.get("chart")) ? c.url.searchParams.get("chart") : "dw";
+  const week = [0, 0, 0, 0, 0, 0, 0];
+  for (const r of weekRows) if (r.w >= 0 && r.w <= 6) week[r.w] = r.n;
+  const series = { ...cmp, metric, week, cur: pick(cmp.curKeys), prev: cmp.prevKeys ? pick(cmp.prevKeys) : null };
 
   const hasAny = hasAnyRows[0]?.n || 0;
   // Per network, for the cards: networks of tracked links plus any that sent a sale in the period.

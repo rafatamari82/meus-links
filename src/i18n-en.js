@@ -379,6 +379,16 @@ export const EN = {
   "Nenhuma linha com data, campanha e gasto válidos.": "No row with a valid date, campaign and spend.",
 };
 
+// Sales by day of week (chart on Overview)
+Object.assign(EN, { "Vendas por dia da semana": "Sales by day of week", "% de vendas": "% of sales", "Total de vendas": "Total sales" });
+[["Dom", "Domingo", "Sun", "Sunday"], ["Seg", "Segunda", "Mon", "Monday"], ["Ter", "Terça", "Tue", "Tuesday"], ["Qua", "Quarta", "Wed", "Wednesday"],
+  ["Qui", "Quinta", "Thu", "Thursday"], ["Sex", "Sexta", "Fri", "Friday"], ["Sáb", "Sábado", "Sat", "Saturday"]].forEach(([s, f, es, ef]) => {
+  EN[s] = es;
+  EN[`${f}: {1} venda ({2})`] = `${ef}: {1} sale ({2})`;
+  EN[`${f}: {1} vendas ({2})`] = `${ef}: {1} sales ({2})`;
+  EN[`${f}: {1} das vendas`] = `${ef}: {1} of sales`;
+});
+
 // Text with a name or list inside. `tr` translates a piece (or returns it unchanged).
 export const EN_PATTERNS = [
   [/^Apagar (.+)\? Quem clicar nele vai ver “link não encontrado”\.$/, (_, a) => `Delete ${a}? Anyone who clicks it will see “link not found”.`],
@@ -396,6 +406,7 @@ export const EN_PATTERNS = [
   [/^(\S+) já está em uso em (\S+)\.$/, (_, a, b) => `${a} is already in use on ${b}.`],
   [/^Link (\S+) apagado\.$/, (_, a) => `Link ${a} deleted.`],
   [/^Painel: (.+)$/, (_, a) => `Panel: ${a}`],
+  [/^Vendas por dia da semana, (.+)$/, (_, a) => `Sales by day of week, ${EN[a] || a.replace(/^Últimos (\d+) dias$/, "Last $1 days")}`],
   [/^Na maioria dos links: (.+)\. Só os links diferentes mostram etiqueta\.$/, (_, a, tr) => `On most links: ${a}. Only links that differ show a tag.`],
   [/^Rumo ao nível (.+)$/, (_, a) => `Next level: ${a}`],
   [/^Selo (.+)$/, (_, a) => `${a} badge`],

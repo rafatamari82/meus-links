@@ -846,3 +846,16 @@ dialog.ip-dialog[open] { display: flex; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .btn-refresh.is-loading svg { animation: none; } }
 .page-head + .click-list { margin-top: var(--space-4); }
+
+/* Vendas por dia da semana */
+.wk-bar rect { fill: #0c7aa3; }
+.wk-bar:hover rect { fill: #096486; }
+.wk-val { font-family: var(--font-sans); font-size: 15px; font-weight: 700; fill: var(--color-text); }
+.wk-axl { font-family: var(--font-sans); font-size: 13px; fill: var(--color-text-muted); }
+.wk-axr { font-family: var(--font-sans); font-size: 13px; fill: #b35c00; }
+.wk-line { fill: none; stroke: #f5a524; stroke-width: 3; stroke-linecap: round; }
+.wk-dot { fill: #f5a524; stroke: #fff; stroke-width: 2; }
+.wk-legend { justify-content: center; }
+.lg-dot { width: 14px; height: 14px; border-radius: 50%; }
+.lg-dot-pct { background: #f5a524; }
+.lg-dot-bar { background: #0c7aa3; }
