@@ -81,36 +81,35 @@ export async function videosPage(c, extra = {}, status = 200) {
   const s = await getSettings(c.db, c);
   const range = readRange(c.url.searchParams, "7d");
   const key = await apiKey(c, s);
-  // One trip brings the links with when each video's data was last fetched.
-  const linkRows = (await c.db.prepare(
-    "select l.id, l.title, l.slashtag, l.video_id, d.full_name as host, v.fetched_at as v_fetched_at from links l join domains d on d.id = l.domain_id left join yt_videos v on v.id = l.video_id where l.user_id = ? and (l.track_source = 'youtube' or l.video_id is not null) and coalesce(l.video_hidden, 0) = 0 order by l.created_at desc",
-  ).bind(c.user.id).all()).results;
-  const links = linkRows.map(({ v_fetched_at, ...l }) => l);
+  // Everything in one trip: the links, their saved video data, clicks and sales (filtered by the same link condition).
+  const LINKS = "select l.id from links l where l.user_id = ? and (l.track_source = 'youtube' or l.video_id is not null) and coalesce(l.video_hidden, 0) = 0";
+  const uid = c.user.id;
+  const vidsStmt = () => c.db.prepare(`select v.* from yt_videos v where v.id in (select l.video_id from links l where l.id in (${LINKS}))`).bind(uid);
+  const [linkRows, vidRows, clickRows, saleRows, lifeRows, lifeClickRows] = (await c.db.batch([
+    c.db.prepare(
+      "select l.id, l.title, l.slashtag, l.video_id, d.full_name as host from links l join domains d on d.id = l.domain_id where l.user_id = ? and (l.track_source = 'youtube' or l.video_id is not null) and coalesce(l.video_hidden, 0) = 0 order by l.created_at desc",
+    ).bind(uid),
+    vidsStmt(),
+    c.db.prepare(`select link_id, count(*) as n from clicks where link_id in (${LINKS}) and at >= ? and at < ? and is_bot = 0 and blocked = 0 group by link_id`).bind(uid, range.start, range.end),
+    c.db.prepare(`select k.link_id, v.type, v.currency, sum(v.amount_cents) as cents, count(*) as n from tk_conversions v join tk_clicks k on k.id = v.click_id
+      where k.link_id in (${LINKS}) and v.at >= ? and v.at < ? group by k.link_id, v.type, v.currency`).bind(uid, range.start, range.end),
+    c.db.prepare(`select k.link_id, v.type, v.currency, sum(v.amount_cents) as cents from tk_conversions v join tk_clicks k on k.id = v.click_id
+      where k.link_id in (${LINKS}) group by k.link_id, v.type, v.currency`).bind(uid),
+    c.db.prepare(`select link_id, count(*) as n from clicks where link_id in (${LINKS}) and is_bot = 0 and blocked = 0 group by link_id`).bind(uid),
+  ])).map((r) => r.results || []);
+  const links = linkRows;
   const ids = [...new Set(links.map((l) => l.video_id).filter(Boolean))];
-  const known = new Map(linkRows.filter((r) => r.video_id && r.v_fetched_at).map((r) => [r.video_id, r.v_fetched_at]));
+  let vids = new Map(vidRows.map((v) => [v.id, v]));
   let ytError = "";
   if (key && ids.length) {
-    const never = ids.filter((id) => !known.get(id));
-    const stale = ids.filter((id) => known.get(id) && Date.parse(known.get(id)) < Date.now() - STALE_MS);
-    if (never.length) ytError = await refreshVideos(c, key, never); // first time: wait, so the page has them
+    const never = ids.filter((id) => !vids.get(id)?.fetched_at);
+    const stale = ids.filter((id) => vids.get(id)?.fetched_at && Date.parse(vids.get(id).fetched_at) < Date.now() - STALE_MS);
+    if (never.length) { // first time for these videos: wait, so the page has them
+      ytError = await refreshVideos(c, key, never);
+      vids = new Map((await vidsStmt().all()).results.map((v) => [v.id, v]));
+    }
     if (stale.length) c.exec.waitUntil(refreshVideos(c, key, stale).catch(() => {}));
   }
-  // Second trip: the saved video data plus clicks and sales, all in one batch.
-  const lid = links.map((l) => l.id);
-  const ph = lid.map(() => "?").join(",");
-  const stmts = [];
-  if (ids.length) stmts.push(c.db.prepare(`select * from yt_videos where id in (${ids.map(() => "?").join(",")})`).bind(...ids));
-  if (lid.length) stmts.push(
-    c.db.prepare(`select link_id, count(*) as n from clicks where link_id in (${ph}) and at >= ? and at < ? and is_bot = 0 and blocked = 0 group by link_id`).bind(...lid, range.start, range.end),
-    c.db.prepare(`select k.link_id, v.type, v.currency, sum(v.amount_cents) as cents, count(*) as n from tk_conversions v join tk_clicks k on k.id = v.click_id
-      where k.link_id in (${ph}) and v.at >= ? and v.at < ? group by k.link_id, v.type, v.currency`).bind(...lid, range.start, range.end),
-    c.db.prepare(`select k.link_id, v.type, v.currency, sum(v.amount_cents) as cents from tk_conversions v join tk_clicks k on k.id = v.click_id
-      where k.link_id in (${ph}) group by k.link_id, v.type, v.currency`).bind(...lid),
-    c.db.prepare(`select link_id, count(*) as n from clicks where link_id in (${ph}) and is_bot = 0 and blocked = 0 group by link_id`).bind(...lid),
-  );
-  const res = stmts.length ? (await c.db.batch(stmts)).map((r) => r.results || []) : [];
-  const vids = new Map((ids.length ? res.shift() : []).map((v) => [v.id, v]));
-  const [clickRows, saleRows, lifeRows, lifeClickRows] = lid.length ? res : [[], [], [], []];
   const conv = (cents, cur) => T.convert(cents || 0, cur, s.currency, s);
   const rows = links.map((l) => {
     const v = l.video_id ? vids.get(l.video_id) : null;
