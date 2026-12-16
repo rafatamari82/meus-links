@@ -199,7 +199,7 @@ function perfChart(sr, cur, keep, aliases = {}) {
     ${Object.entries(keep).map(([k, v]) => html`<input type="hidden" name="${k}" value="${v}">`)}
     <label for="perf-m">Métricas</label>
     <select id="perf-m" name="chart" data-autosubmit-select>
-      <option value="dw" ${isWeek ? raw("selected") : ""}>Vendas por dia da semana</option>
+      <option value="dw" ${isWeek ? raw("selected") : ""}>Vendas por dia</option>
       <option value="rv" ${sr.metric === "rv" ? raw("selected") : ""}>Faturamento e vendas</option>
       <option value="rc" ${sr.metric === "rc" ? raw("selected") : ""}>Faturamento e gasto</option>
     </select>

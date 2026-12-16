@@ -380,7 +380,7 @@ export const EN = {
 };
 
 // Sales by day of week (chart on Overview)
-Object.assign(EN, { "Vendas por dia da semana": "Sales by day of week", "% de vendas": "% of sales", "Total de vendas": "Total sales" });
+Object.assign(EN, { "Vendas por dia": "Sales by day", "Vendas por dia da semana": "Sales by day of week", "% de vendas": "% of sales", "Total de vendas": "Total sales" });
 [["Dom", "Domingo", "Sun", "Sunday"], ["Seg", "Segunda", "Mon", "Monday"], ["Ter", "Terça", "Tue", "Tuesday"], ["Qua", "Quarta", "Wed", "Wednesday"],
   ["Qui", "Quinta", "Thu", "Thursday"], ["Sex", "Sexta", "Fri", "Friday"], ["Sáb", "Sábado", "Sat", "Saturday"]].forEach(([s, f, es, ef]) => {
   EN[s] = es;

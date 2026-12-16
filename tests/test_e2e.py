@@ -831,6 +831,8 @@ class E2E(unittest.TestCase):
         p.goto(self.base + "/results?p=7d")
         perf = p.locator("section.perf")
         expect(perf.get_by_role("heading", name="Vendas por dia da semana")).to_be_visible()
+        expect(perf.get_by_label("Métricas")).to_have_value("dw")
+        expect(perf.get_by_label("Métricas").locator("option:checked")).to_have_text("Vendas por dia")
         expect(perf.get_by_label("Período")).to_have_value("7d")  # follows the page's period until changed here
         expect(perf.locator(".wk-bar")).to_have_count(7)
         # hovering a bar shows the day's sales and revenue
