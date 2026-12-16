@@ -848,9 +848,9 @@ dialog.ip-dialog[open] { display: flex; }
 .page-head + .click-list { margin-top: var(--space-4); }
 
 /* Vendas por dia da semana */
-.wk-bar rect { fill: #0c7aa3; }
+.wk-bar rect { fill: #0c7aa3; rx: 4px; }
 .wk-bar:hover rect { fill: #096486; }
-.wk-val { font-family: var(--font-sans); font-size: 15px; font-weight: 700; fill: var(--color-text); }
+.wk-val { font-family: var(--font-sans); font-size: 13px; font-weight: 700; fill: var(--color-text); }
 .wk-axl { font-family: var(--font-sans); font-size: 13px; fill: var(--color-text-muted); }
 .wk-axr { font-family: var(--font-sans); font-size: 13px; fill: #b35c00; }
 .wk-line { fill: none; stroke: #f5a524; stroke-width: 3; stroke-linecap: round; }

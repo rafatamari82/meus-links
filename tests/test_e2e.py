@@ -824,6 +824,9 @@ class E2E(unittest.TestCase):
         expect(perf.get_by_role("heading", name="Vendas por dia da semana")).to_be_visible()
         expect(perf.locator(".perf-time")).to_contain_text("Últimos 7 dias")
         expect(perf.locator(".wk-bar")).to_have_count(7)
+        # hovering a bar shows the day's sales and revenue
+        tips = " ".join(perf.locator(".wk-bar title").all_text_contents())
+        self.assertRegex(tips, r"(Domingo|Segunda|Terça|Quarta|Quinta|Sexta|Sábado): \d+ vendas? \(\d+%\) · R\$\s[\d.,]+")
         expect(perf.locator(".wk-legend")).to_contain_text("% de vendas")
         # the old charts are still in the menu
         perf.get_by_label("Métricas").select_option("rv")

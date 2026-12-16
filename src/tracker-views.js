@@ -83,7 +83,7 @@ function goalCard(cents, v0) {
 }
 
 // "Vendas por dia da semana": bars with the number of sales on each weekday, and the share of all sales as a line.
-function weekChart(sr) {
+function weekChart(sr, cur) {
   const W = 1000, H = 330, L = 64, R = 64, T = 34, B = 44;
   const pw = W - L - R, ph = H - T - B;
   const days = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
@@ -94,7 +94,7 @@ function weekChart(sr) {
   const step = Math.max(1, Math.ceil(stepOf(Math.max(...v, 1))));
   const maxL = step * Math.max(1, Math.ceil(Math.max(...v, 1) / step));
   const nTicks = Math.round(maxL / step);
-  const slot = pw / 7, bw = Math.min(64, slot * 0.62);
+  const slot = pw / 7, bw = Math.min(40, slot * 0.38); // slim bars, as in the reference
   const cx = (i) => L + slot * i + slot / 2;
   const yL = (x) => T + ph - (ph * x) / maxL;
   const yR = (p) => T + ph - ph * p; // p from 0 to 1
@@ -112,9 +112,9 @@ function weekChart(sr) {
     ${Array.from({ length: nTicks + 1 }, (_, i) => { const yy = yL(step * i); return html`<line class="perf-grid" x1="${L}" x2="${W - R}" y1="${yy.toFixed(1)}" y2="${yy.toFixed(1)}"/>
     <text class="wk-axl" x="${L - 10}" y="${(yy + 4).toFixed(1)}" text-anchor="end">${n0(step * i)}</text>`; })}
     ${Array.from({ length: 11 }, (_, i) => html`<text class="wk-axr" x="${W - R + 10}" y="${(yR(i / 10) + 4).toFixed(1)}">${i * 10}%</text>`)}
-    ${v.map((x, i) => html`<g class="wk-bar"><title>${full[i]}: ${n0(x)} ${x === 1 ? "venda" : "vendas"} (${pct(x)})</title>
+    ${v.map((x, i) => html`<g class="wk-bar"><title>${full[i]}: ${n0(x)} ${x === 1 ? "venda" : "vendas"} (${pct(x)}) · ${fmtMoney(sr.weekRev?.[i] || 0, cur)}</title>
       <rect x="${(cx(i) - bw / 2).toFixed(1)}" y="${yL(x).toFixed(1)}" width="${bw.toFixed(1)}" height="${(T + ph - yL(x)).toFixed(1)}" rx="5"/>
-      ${x ? html`<text class="wk-val" x="${cx(i).toFixed(1)}" y="${(yL(x) - 8).toFixed(1)}" text-anchor="middle">${n0(x)}</text>` : ""}
+      ${x ? html`<text class="wk-val" x="${cx(i).toFixed(1)}" y="${(yL(x) - 7).toFixed(1)}" text-anchor="middle">${n0(x)}</text>` : ""}
       <text class="perf-axx" x="${cx(i).toFixed(1)}" y="${H - 14}" text-anchor="middle">${days[i]}</text></g>`)}
     <path class="wk-line" d="${path}"/>
     ${pts.map((p, i) => html`<circle class="wk-dot" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="6"><title>${full[i]}: ${pct(v[i])} das vendas</title></circle>`)}
@@ -173,7 +173,7 @@ function perfChart(sr, cur, keep) {
     <span class="perf-time"><strong>Tempo</strong> ${isWeek ? sr.rangeLabel : `${sr.curLabel}${sr.prev ? ` x ${sr.prevLabel}` : ""}`}</span>
     <noscript><button class="btn btn-secondary btn-sm" type="submit">Ver</button></noscript>
   </form>
-  ${isWeek ? weekChart(sr) : empty ? html`<p class="muted pad">Sem vendas nem gasto neste período.</p>` : html`
+  ${isWeek ? weekChart(sr, cur) : empty ? html`<p class="muted pad">Sem vendas nem gasto neste período.</p>` : html`
   <svg class="perf-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Faturamento e ${second.name.toLowerCase()} acumulados, ${sr.curLabel}${sr.prev ? ` comparado com ${sr.prevLabel}` : ""}">
     ${ticks.map((i) => { const yy = T + ph - (ph * i) / 4; return html`<line class="perf-grid" x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}"/>
     <text class="perf-axl" x="${L - 10}" y="${yy + 4}" text-anchor="end">${money((maxL * i) / 4)}</text>
