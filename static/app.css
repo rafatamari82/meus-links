@@ -842,3 +842,4 @@ dialog.ip-dialog[open] { display: flex; }
 .btn-refresh.is-loading svg { animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .btn-refresh.is-loading svg { animation: none; } }
+.page-head + .click-list { margin-top: var(--space-4); }

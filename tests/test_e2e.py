@@ -316,6 +316,8 @@ class E2E(unittest.TestCase):
         p.goto(self.base + "/results?p=today")
         p.get_by_role("link", name="Ver por produto").click()
         expect(p.get_by_role("heading", name="Cliques por produto")).to_be_visible()
+        expect(p.get_by_role("link", name="Atualizar")).to_have_attribute("href", "/clicks?p=today")
+        expect(p.get_by_role("link", name="‹ Resumo")).to_be_visible()
         row = p.locator(".click-row", has_text="/robocheck")
         expect(row.locator(".click-n")).to_contain_text("1")
         row.click()

@@ -310,10 +310,12 @@ export function clicksView(c, { range, rows }) {
   const total = rows.reduce((a, r) => a + r.n, 0);
   const max = Math.max(1, ...rows.map((r) => r.n));
   return page({ ...c, section: "results" }, "Cliques por produto", html`
-<nav class="crumbs"><a href="/results?p=${range.preset}${range.preset === "custom" ? `&from=${range.from}&to=${range.to}` : ""}">‹ Dashboard</a></nav>
+<nav class="crumbs"><a href="/results?p=${range.preset}${range.preset === "custom" ? `&from=${range.from}&to=${range.to}` : ""}">‹ Resumo</a></nav>
 <header class="page-head">
   <div><h1 class="h-xl">Cliques por produto</h1>
-  <p class="muted">${total.toLocaleString("pt-BR")} ${total === 1 ? "clique" : "cliques"} · ${RANGE_LABEL[range.preset] || `${range.from} a ${range.to}`} · só pessoas, sem robôs e sem bloqueados</p></div>
+  <p class="muted">${total.toLocaleString("pt-BR")} ${total === 1 ? "clique" : "cliques"} · ${RANGE_LABEL[range.preset] || `${range.from} a ${range.to}`} · só pessoas, sem robôs e sem bloqueados</p>
+  <p class="dash-meta"><span>Atualizado às ${hhmm(new Date().toISOString())}</span>
+  <a class="btn btn-secondary btn-sm btn-refresh" data-refresh href="/clicks?${new URLSearchParams({ p: range.preset, ...(range.preset === "custom" ? { from: range.from, to: range.to } : {}) })}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/></svg>Atualizar</a></p></div>
   ${rangeForm(range)}
 </header>
 ${rows.length ? html`<ul class="card click-list">${rows.map((r) => html`<li>
