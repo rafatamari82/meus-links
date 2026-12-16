@@ -103,22 +103,24 @@ function weekChart(sr, cur) {
   const path = pts.map((p, i) => {
     if (!i) return `M${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
     const p0 = pts[i - 2] || pts[i - 1], p1 = pts[i - 1], p3 = pts[i + 1] || p;
-    const c1 = [p1[0] + (p[0] - p0[0]) / 6, p1[1] + (p[1] - p0[1]) / 6], c2 = [p[0] - (p3[0] - p1[0]) / 6, p[1] - (p3[1] - p1[1]) / 6];
+    const cl = (y) => Math.min(Math.max(y, Math.min(p1[1], p[1])), Math.max(p1[1], p[1])); // no overshoot past the points (never below 0%)
+    const c1 = [p1[0] + (p[0] - p0[0]) / 6, cl(p1[1] + (p[1] - p0[1]) / 6)], c2 = [p[0] - (p3[0] - p1[0]) / 6, cl(p[1] - (p3[1] - p1[1]) / 6)];
     return `C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
   }).join(" ");
   const pct = (x) => `${Math.round(total ? (x / total) * 100 : 0)}%`;
   if (!total) return html`<p class="muted pad">Nenhuma venda neste período.</p>`;
-  return html`<svg class="perf-svg wk-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Vendas por dia da semana, ${sr.rangeLabel}">
+  return html`<div class="wk-wrap"><div class="wk-tip" hidden></div><svg class="perf-svg wk-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Vendas por dia da semana, ${sr.rangeLabel}">
     ${Array.from({ length: nTicks + 1 }, (_, i) => { const yy = yL(step * i); return html`<line class="perf-grid" x1="${L}" x2="${W - R}" y1="${yy.toFixed(1)}" y2="${yy.toFixed(1)}"/>
     <text class="wk-axl" x="${L - 10}" y="${(yy + 4).toFixed(1)}" text-anchor="end">${n0(step * i)}</text>`; })}
     ${Array.from({ length: 11 }, (_, i) => html`<text class="wk-axr" x="${W - R + 10}" y="${(yR(i / 10) + 4).toFixed(1)}">${i * 10}%</text>`)}
-    ${v.map((x, i) => html`<g class="wk-bar"><title>${full[i]}: ${n0(x)} ${x === 1 ? "venda" : "vendas"} (${pct(x)}) · ${fmtMoney(sr.weekRev?.[i] || 0, cur)}</title>
+    ${v.map((x, i) => { const tip = `${full[i]}: ${n0(x)} ${x === 1 ? "venda" : "vendas"} · ${fmtMoney(sr.weekRev?.[i] || 0, cur)}`; return html`<g class="wk-bar" data-wk-tip="${tip}" aria-label="${tip}" tabindex="0" role="img">
+      <rect class="wk-hit" x="${(cx(i) - slot / 2).toFixed(1)}" y="${T - 30}" width="${slot.toFixed(1)}" height="${(ph + 30).toFixed(1)}"/>
       <rect x="${(cx(i) - bw / 2).toFixed(1)}" y="${yL(x).toFixed(1)}" width="${bw.toFixed(1)}" height="${(T + ph - yL(x)).toFixed(1)}" rx="5"/>
       ${x ? html`<text class="wk-val" x="${cx(i).toFixed(1)}" y="${(yL(x) - 7).toFixed(1)}" text-anchor="middle">${n0(x)}</text>` : ""}
-      <text class="perf-axx" x="${cx(i).toFixed(1)}" y="${H - 14}" text-anchor="middle">${days[i]}</text></g>`)}
+      <text class="perf-axx" x="${cx(i).toFixed(1)}" y="${H - 14}" text-anchor="middle">${days[i]}</text></g>`; })}
     <path class="wk-line" d="${path}"/>
     ${pts.map((p, i) => html`<circle class="wk-dot" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="6"><title>${full[i]}: ${pct(v[i])} das vendas</title></circle>`)}
-  </svg>
+  </svg></div>
   <div class="perf-legend wk-legend">
     <span><i class="lg lg-dot lg-dot-pct"></i>% de vendas</span>
     <span><i class="lg lg-dot lg-dot-bar"></i>Total de vendas</span>

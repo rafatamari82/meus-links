@@ -825,8 +825,15 @@ class E2E(unittest.TestCase):
         expect(perf.locator(".perf-time")).to_contain_text("Últimos 7 dias")
         expect(perf.locator(".wk-bar")).to_have_count(7)
         # hovering a bar shows the day's sales and revenue
-        tips = " ".join(perf.locator(".wk-bar title").all_text_contents())
-        self.assertRegex(tips, r"(Domingo|Segunda|Terça|Quarta|Quinta|Sexta|Sábado): \d+ vendas? \(\d+%\) · R\$\s[\d.,]+")
+        bar = perf.locator(".wk-bar").filter(has=p.locator(".wk-val")).first
+        bar.locator(".wk-val").hover()
+        tip = perf.locator(".wk-tip")
+        expect(tip).to_be_visible()
+        expect(tip).to_have_text(re.compile(r"^(Domingo|Segunda|Terça|Quarta|Quinta|Sexta|Sábado): \d+ vendas? · R\$\s[\d.,]+$"))
+        if os.environ.get("SHOT"):
+            perf.screenshot(path=os.environ["SHOT"])
+        p.mouse.move(5, 5)
+        expect(tip).to_be_hidden()
         expect(perf.locator(".wk-legend")).to_contain_text("% de vendas")
         # the old charts are still in the menu
         perf.get_by_label("Métricas").select_option("rv")

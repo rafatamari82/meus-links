@@ -387,6 +387,8 @@ Object.assign(EN, { "Vendas por dia da semana": "Sales by day of week", "% de ve
   EN[`${f}: {1} venda ({2})`] = `${ef}: {1} sale ({2})`;
   EN[`${f}: {1} vendas ({2})`] = `${ef}: {1} sales ({2})`;
   EN[`${f}: {1} das vendas`] = `${ef}: {1} of sales`;
+  EN[`${f}: {1} venda`] = `${ef}: {1} sale`;
+  EN[`${f}: {1} vendas`] = `${ef}: {1} sales`;
 });
 
 // Text with a name or list inside. `tr` translates a piece (or returns it unchanged).

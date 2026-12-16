@@ -65,6 +65,21 @@
     var open = document.querySelector("[data-info][aria-expanded=true]");
     if (open) { closeTips(); open.focus(); }
   });
+  // Weekday chart: "Sábado: 13 vendas · R$ 3.420,00" above the bar, on hover, tap or keyboard focus.
+  function wkShow(g) {
+    var wrap = g.closest(".wk-wrap"), tip = wrap && wrap.querySelector(".wk-tip");
+    if (!tip) return;
+    var bar = g.querySelector("rect:not(.wk-hit)"), wr = wrap.getBoundingClientRect(), br = bar.getBoundingClientRect();
+    tip.textContent = g.getAttribute("data-wk-tip");
+    tip.hidden = false;
+    tip.style.left = (br.left + br.width / 2 - wr.left) + "px";
+    tip.style.top = (br.top - wr.top - 30) + "px";
+  }
+  function wkHide(g) { var t = g && g.closest(".wk-wrap") && g.closest(".wk-wrap").querySelector(".wk-tip"); if (t) t.hidden = true; }
+  document.addEventListener("mouseover", function (e) { var g = e.target.closest && e.target.closest("[data-wk-tip]"); if (g) wkShow(g); });
+  document.addEventListener("mouseout", function (e) { var g = e.target.closest && e.target.closest("[data-wk-tip]"); if (g && !g.contains(e.relatedTarget)) wkHide(g); });
+  document.addEventListener("focusin", function (e) { if (e.target.matches && e.target.matches("[data-wk-tip]")) wkShow(e.target); });
+  document.addEventListener("focusout", function (e) { if (e.target.matches && e.target.matches("[data-wk-tip]")) wkHide(e.target); });
   document.addEventListener("click", function (e) {
     var r = e.target.closest("[data-refresh]");
     if (r) { r.classList.add("is-loading"); r.setAttribute("aria-busy", "true"); }
