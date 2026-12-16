@@ -793,6 +793,28 @@ class E2E(unittest.TestCase):
         # no protection on any: no geo/VPN tags and no default line
         expect(p.locator(".lm-common")).to_have_count(0)
 
+    def test_t19_panel_language_english(self):
+        p = self.page
+        p.goto(self.base + "/settings")
+        p.get_by_role("button", name="English").click()
+        self.addCleanup(lambda: p.request.post(self.base + "/settings/lang", form={"lang": "pt", "csrf": p.locator("#csrf-token").input_value()}))
+        expect(p.locator("html")).to_have_attribute("lang", "en")
+        expect(p.locator(".toast")).to_contain_text("Language: English.")
+        expect(p.get_by_role("button", name="English")).to_have_attribute("aria-pressed", "true")
+        expect(p.locator(".sidebar")).to_contain_text("Overview")
+        expect(p.locator(".sidebar")).to_contain_text("Link Manager")
+        p.goto(self.base + "/results")
+        expect(p.get_by_role("heading", name="Overview", exact=True)).to_be_visible()
+        expect(p.get_by_text("Net revenue", exact=True).first).to_be_visible()
+        expect(p.get_by_role("button", name="What is Profit?")).to_be_visible()
+        p.goto(self.base + "/links")
+        expect(p.get_by_role("link", name="Create short URL").or_(p.get_by_role("button", name="Create short URL")).first).to_be_visible()
+        # back to Portuguese
+        p.goto(self.base + "/settings")
+        p.get_by_role("button", name="Português").click()
+        expect(p.locator("html")).to_have_attribute("lang", "pt-BR")
+        expect(p.locator(".sidebar")).to_contain_text("Resumo")
+
     def test_t02_newsbreak_csv_and_settings(self):
         p = self.page
         p.goto(self.base + "/tracking")

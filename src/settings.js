@@ -34,6 +34,18 @@ function settingsView(c, { s, nets, devices, ipBlocks = [], openIps = false, ema
   <a class="set-row" href="/settings/password"><span class="set-label">Trocar a senha</span>${chev}</a>
 </div>
 
+<h2 class="set-title">Idioma</h2>
+<div class="set-group">
+  <form method="post" action="/settings/lang" class="set-row set-seg">
+    ${csrfField(c)}
+    <span class="set-label">Idioma do painel</span>
+    <span class="seg2">
+      <button type="submit" name="lang" value="pt" class="${s.lang !== "en" ? "is-on" : ""}" aria-pressed="${s.lang !== "en"}" lang="pt-BR">Português</button>
+      <button type="submit" name="lang" value="en" class="${s.lang === "en" ? "is-on" : ""}" aria-pressed="${s.lang === "en"}" lang="en">English</button>
+    </span>
+  </form>
+</div>
+
 <h2 class="set-title">Moeda</h2>
 <div class="set-group">
   <form method="post" action="/settings/currency" class="set-row set-seg">
@@ -127,6 +139,11 @@ export async function settingsPost(c, action) {
     const after = await freshRates(c, before, { force: true });
     if (after.rate_at && after.rate_at !== before.rate_at) c.flash("success", `Dólar atualizado: R$ ${after.usd_brl.toFixed(4).replace(".", ",")}.`);
     else c.flash("error", `Não consegui buscar a cotação agora (${after.rate_err || "sem resposta"}).`);
+  } else if (action === "lang") {
+    const lang = String(f.get("lang")) === "en" ? "en" : "pt";
+    await setSetting(c.db, "lang", lang);
+    c.lang = lang; // the confirmation already shows in the new language
+    c.flash("success", lang === "en" ? "Idioma: inglês." : "Idioma: português.");
   } else if (action === "email") {
     await setSetting(c.db, "email_on", f.get("on") ? "1" : "0");
   } else if (action === "verse") {

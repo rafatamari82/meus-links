@@ -65,6 +65,7 @@ export async function getSettings(db, c) {
     notify_refunds: s.notify_refunds !== "0",
     antibot: s.antibot !== "0",
     verse_on: s.verse_on !== "0",
+    lang: s.lang === "en" ? "en" : "pt",
     // The platforms shown on the dashboard; null until chosen (then the networks of tracked links are used).
     platforms: s.platforms == null ? null : s.platforms.split(",").filter((n) => T.NETWORKS[n] && n !== "other"),
     notify_muted: (s.notify_muted || "").split(",").filter(Boolean),

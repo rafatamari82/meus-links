@@ -4,6 +4,7 @@
 // APP_HOST is not set). Every other host this Worker receives is a short-link
 // domain: it only serves redirects.
 
+import { toEnglish } from "./i18n.js";
 import { ASSETS } from "./assets.js";
 import * as core from "./core.js";
 import { MIGRATIONS, SCHEMA } from "./schema.js";
@@ -149,6 +150,9 @@ class Ctx {
   respond(body, status = 200, headers = {}) {
     const h = new Headers(headers);
     if (!h.has("Content-Type")) h.set("Content-Type", "text/html; charset=utf-8");
+    // Panel in English (Ajustes > Idioma): the page is written in Portuguese and translated on the way out.
+    if (this.lang === "en" && typeof body === "string" && h.get("Content-Type").startsWith("text/")) body = toEnglish(body);
+    else if (globalThis.__i18nMissing && typeof body === "string") toEnglish(body); // dev only: list text still missing a translation
     h.set("X-Content-Type-Options", "nosniff");
     h.set("Referrer-Policy", "strict-origin-when-cross-origin");
     h.set("X-Frame-Options", "DENY");
@@ -346,13 +350,18 @@ async function serveShort(c, slashtag) {
 async function currentUser(c) {
   const s = await readSession(c.secret, c.cookies.s);
   if (!s) return null;
-  if (c.req.method !== "GET") return c.db.prepare("select * from users where id = ?").bind(s.uid).first();
+  if (c.req.method !== "GET") {
+    const u = await c.db.prepare("select u.*, (select value from settings where key = 'tk_lang') as ui_lang from users u where u.id = ?").bind(s.uid).first();
+    if (u) c.lang = u.ui_lang === "en" ? "en" : "pt";
+    return u;
+  }
   // Page loads: the user and the settings every page reads come back in one trip to the database.
   const [u, st] = await c.db.batch([
     c.db.prepare("select * from users where id = ?").bind(s.uid),
     c.db.prepare("select key, value from settings where key like 'tk_%'"),
   ]);
   c.settingsRows = st.results;
+  c.lang = st.results.find((r) => r.key === "tk_lang")?.value === "en" ? "en" : "pt";
   return u.results?.[0] || null;
 }
 
@@ -831,7 +840,7 @@ const PANEL_ROUTES = [
   ["POST", /^\/push\/sync$/, TR.pushSync],
   ["GET", /^\/push\/key$/, TR.pushKey],
   ["GET", /^\/settings$/, ST.settingsPage],
-  ["POST", /^\/settings\/(currency|refunds|mute|rate|email|antibot|verse)$/, ST.settingsPost],
+  ["POST", /^\/settings\/(currency|refunds|mute|rate|email|antibot|verse|lang)$/, ST.settingsPost],
   ["GET", /^\/settings\/password$/, (c) => ST.passwordPage(c)],
   ["POST", /^\/settings\/password$/, ST.passwordPost],
   ["GET", /^\/tracking$/, (c) => TR.trackingPage(c)],

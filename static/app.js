@@ -1,12 +1,15 @@
 (function () {
   "use strict";
+  // Panel in English (Ajustes > Idioma): the few texts this script writes itself.
+  var EN = {"Link copiado": "Link copied", "Copiado": "Copied", "No iPhone, primeiro adicione o Gringa Ads à Tela de Início e abra pelo ícone. Depois toque aqui.": "On iPhone, first add Gringa Ads to the Home Screen and open it from the icon. Then tap here.", "Este navegador não aceita notificações. Use o Chrome no Android ou o app instalado no iPhone.": "This browser doesn't support notifications. Use Chrome on Android or the installed app on iPhone.", "Os avisos deste celular foram desligados. Toque em Ativar para ligar de novo.": "Alerts on this phone were turned off. Tap Turn on to turn them on again.", "Recebendo avisos de venda": "Receiving sale alerts", "Ativado ✓": "On ✓", "Avisos ativados neste celular": "Alerts on for this phone", "Pedindo permissão…": "Asking for permission…", "Você não permitiu as notificações. Libere nas configurações do aparelho e tente de novo.": "You didn't allow notifications. Allow them in the device settings and try again.", "Não consegui ativar: ": "Couldn't turn on: ", "erro": "error"};
+  function T(s) { return document.documentElement.lang === "en" && EN[s] ? EN[s] : s; }
   var live = function (msg) {
     var el = document.getElementById("live");
     if (el) { el.textContent = ""; setTimeout(function () { el.textContent = msg; }, 30); }
   };
   function copy(text, btn) {
     var done = function () {
-      live("Link copiado");
+      live(T("Link copiado"));
       if (!btn) return;
       btn.classList.add("is-done");
       if (btn.hasAttribute("data-tip")) {
@@ -18,7 +21,7 @@
         return;
       }
       var old = btn.textContent;
-      btn.textContent = "Copiado";
+      btn.textContent = T("Copiado");
       setTimeout(function () { btn.textContent = old; btn.classList.remove("is-done"); }, 2000);
     };
     if (navigator.clipboard && window.isSecureContext) {
@@ -173,15 +176,15 @@
     if (!canPush) {
       btn.disabled = true;
       status.textContent = ios && !standalone
-        ? "No iPhone, primeiro adicione o Gringa Ads à Tela de Início e abra pelo ícone. Depois toque aqui."
-        : "Este navegador não aceita notificações. Use o Chrome no Android ou o app instalado no iPhone.";
+        ? T("No iPhone, primeiro adicione o Gringa Ads à Tela de Início e abra pelo ícone. Depois toque aqui.")
+        : T("Este navegador não aceita notificações. Use o Chrome no Android ou o app instalado no iPhone.");
       return;
     }
     // Already on for this phone? Say so (instead of always offering "Ativar") and re-send the address to the server.
     if (window.Notification && Notification.permission === "granted") {
       navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
         if (!sub) {
-          status.textContent = "Os avisos deste celular foram desligados. Toque em Ativar para ligar de novo.";
+          status.textContent = T("Os avisos deste celular foram desligados. Toque em Ativar para ligar de novo.");
           return;
         }
         var j = sub.toJSON(), body = new URLSearchParams();
@@ -191,10 +194,10 @@
           if (!r.ok) return;
           try { localStorage.setItem("pushSyncAt", String(Date.now())); } catch (e) {}
           form.classList.add("is-on");
-          status.textContent = "Recebendo avisos de venda";
-          btn.textContent = "Ativado ✓";
+          status.textContent = T("Recebendo avisos de venda");
+          btn.textContent = T("Ativado ✓");
           btn.disabled = true;
-          btn.setAttribute("aria-label", "Avisos ativados neste celular");
+          btn.setAttribute("aria-label", T("Avisos ativados neste celular"));
           btn.classList.remove("btn-primary");
           btn.classList.add("btn-on");
         });
@@ -202,9 +205,9 @@
     }
     btn.addEventListener("click", function () {
       btn.classList.add("is-loading");
-      status.textContent = "Pedindo permissão…";
+      status.textContent = T("Pedindo permissão…");
       Notification.requestPermission().then(function (perm) {
-        if (perm !== "granted") throw new Error("Você não permitiu as notificações. Libere nas configurações do aparelho e tente de novo.");
+        if (perm !== "granted") throw new Error(T("Você não permitiu as notificações. Libere nas configurações do aparelho e tente de novo."));
         return navigator.serviceWorker.register("/sw.js").then(function () { return navigator.serviceWorker.ready; });
       }).then(function (reg) {
         return reg.pushManager.getSubscription().then(function (sub) {
@@ -219,7 +222,7 @@
         form.submit();
       }).catch(function (err) {
         btn.classList.remove("is-loading");
-        status.textContent = err && err.message && /permit|Libere/.test(err.message) ? err.message : "Não consegui ativar: " + (err && err.message || "erro");
+        status.textContent = err && err.message && /permit|Libere|allow/.test(err.message) ? err.message : T("Não consegui ativar: ") + (err && err.message || T("erro"));
       });
     });
   }
