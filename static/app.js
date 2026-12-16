@@ -373,4 +373,35 @@
       el.hidden = q !== "" && el.getAttribute("data-filter-text").toLowerCase().indexOf(q) < 0;
     });
   });
+
+  // iPhone (app on the Home Screen): after the keyboard closes, iOS can leave the page's layout
+  // shorter than the screen, and the bottom tab bar sticks halfway up. While typing the bar is
+  // hidden; afterwards it is pushed back down to the real bottom of the screen.
+  (function () {
+    var vv = window.visualViewport;
+    var bar = document.querySelector(".tabbar");
+    if (!vv || !bar) return;
+    var root = document.documentElement;
+    function typing() {
+      var a = document.activeElement;
+      return !!a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.tagName === "SELECT" || a.isContentEditable)
+        && !/^(checkbox|radio|button|submit|range|color|file|hidden)$/i.test(a.type || "");
+    }
+    function fix() {
+      root.classList.toggle("kb-open", typing());
+      // how far the visible screen reaches below the layout's bottom edge
+      var gap = Math.round(vv.height + vv.offsetTop - window.innerHeight);
+      bar.style.setProperty("--tb-shift", (!typing() && gap > 40 && Math.abs(vv.scale - 1) < 0.01 ? gap : 0) + "px");
+    }
+    vv.addEventListener("resize", fix);
+    vv.addEventListener("scroll", fix);
+    window.addEventListener("scroll", fix, { passive: true });
+    window.addEventListener("pageshow", fix);
+    document.addEventListener("focusin", fix);
+    document.addEventListener("focusout", function () {
+      setTimeout(function () { fix(); window.scrollTo(window.scrollX, window.scrollY); setTimeout(fix, 300); }, 60);
+    });
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) setTimeout(fix, 50); });
+    fix();
+  })();
 })();

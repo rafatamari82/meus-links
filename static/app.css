@@ -810,7 +810,10 @@ dialog.ip-dialog[open] { display: flex; }
 .per-count { color: var(--color-text-muted); font-size: var(--text-sm); }
 @media (max-width: 760px) { .per-bar { flex-direction: column; align-items: stretch; } .seg { display: flex; } .seg-btn { flex: 1; padding: 9px 4px; } }
 /* iOS: keep the bottom tab bar pinned to the screen (own layer, no drifting while scrolling) */
-@media (max-width: 760px) { .tabbar { transform: translateZ(0); -webkit-backface-visibility: hidden; backface-visibility: hidden; } }
+@media (max-width: 760px) {
+  .tabbar { transform: translate3d(0, var(--tb-shift, 0px), 0); -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+  html.kb-open .tabbar { display: none; }
+}
 
 /* Nomes dos produtos */
 .prod-names { padding: 0; }
