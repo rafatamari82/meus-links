@@ -300,20 +300,25 @@ export function linksView(c, { rows, total, totalClicks = 0, q, domainFilter, do
 </div>
 ${q || domainFilter ? html`<p class="lm-clear"><a href="/links">Limpar busca</a></p>` : ""}`;
 
-  // Protection shared by most links is said once above the table; rows only tag what differs.
-  const protKey = (l) => `${l.geo_mode && l.geo_mode !== "off" ? `${l.geo_mode}:${l.geo_countries || ""}` : "off"}|${l.block_vpn ? 1 : 0}`;
-  const protCount = {};
-  rows.forEach((l) => { const k = protKey(l); protCount[k] = (protCount[k] || 0) + 1; });
-  const [commonKey, commonN] = Object.entries(protCount).sort((a, b) => b[1] - a[1])[0] || ["", 0];
-  const common = commonKey && commonKey !== "off|0" && commonN >= 3 && commonN > rows.length / 2 ? rows.find((l) => protKey(l) === commonKey) : null;
-  const geoTxt = (l) => `${l.geo_mode === "block" ? "Bloqueado:" : "Só para:"} ${geoSummary(l.geo_countries)}`;
-  const protTags = (l) => {
-    if (!common) return [l.geo_mode && l.geo_mode !== "off" ? geoTxt(l) : "", l.block_vpn ? "Sem VPN" : ""].filter(Boolean);
-    if (protKey(l) === commonKey) return [];
-    const geoOn = l.geo_mode && l.geo_mode !== "off", commonGeo = common.geo_mode && common.geo_mode !== "off";
-    return [geoOn ? geoTxt(l) : commonGeo ? "Sem bloqueio de país" : "", l.block_vpn ? (common.block_vpn ? "" : "Sem VPN") : (common.block_vpn ? "VPN liberada" : "")].filter(Boolean);
+  // Protection most links share (country and VPN, each on its own) is said once above the table; rows only tag what differs.
+  const geoKey = (l) => (l.geo_mode && l.geo_mode !== "off" ? `${l.geo_mode}:${String(l.geo_countries || "").split(",").filter(Boolean).sort().join(",")}` : "off");
+  const mostCommon = (keyOf) => {
+    const n = {}; rows.forEach((l) => { const k = keyOf(l); n[k] = (n[k] || 0) + 1; });
+    const [k, count] = Object.entries(n).sort((a, b) => b[1] - a[1])[0] || ["", 0];
+    return count >= 3 && count >= rows.length * 0.4 ? k : null;
   };
-  const commonNote = common ? html`<p class="hint lm-common">Padrão de ${commonN} de ${rows.length} links: ${[common.geo_mode && common.geo_mode !== "off" ? geoTxt(common) : "", common.block_vpn ? "Sem VPN" : ""].filter(Boolean).join(" · ")}. Só os links diferentes mostram etiqueta.</p>` : "";
+  const geoTxt = (l) => `${l.geo_mode === "block" ? "Bloqueado:" : "Só para:"} ${geoSummary(l.geo_countries)}`;
+  const commonGeo = mostCommon(geoKey);
+  const geoRef = commonGeo && commonGeo !== "off" ? rows.find((l) => geoKey(l) === commonGeo) : null;
+  const vpnCommon = mostCommon((l) => (l.block_vpn ? "1" : "0")) === "1";
+  const protTags = (l) => {
+    const geoOn = l.geo_mode && l.geo_mode !== "off";
+    const geo = geoRef && geoKey(l) === commonGeo ? "" : geoOn ? geoTxt(l) : geoRef ? "Sem bloqueio de país" : "";
+    const vpn = vpnCommon ? (l.block_vpn ? "" : "VPN liberada") : (l.block_vpn ? "Sem VPN" : "");
+    return [geo, vpn].filter(Boolean);
+  };
+  const commonParts = [geoRef ? geoTxt(geoRef) : "", vpnCommon ? "Sem VPN" : ""].filter(Boolean);
+  const commonNote = commonParts.length ? html`<p class="hint lm-common">Na maioria dos links: ${commonParts.join(" · ")}. Só os links diferentes mostram etiqueta.</p>` : "";
 
   let list;
   if (rows.length) {
