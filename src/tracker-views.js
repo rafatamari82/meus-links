@@ -5,7 +5,7 @@ import { VERSE_CREDIT, VERSE_CREDIT_URL, verseOfDay } from "./verses.js";
 
 const flag = (cc) => (/^[A-Z]{2}$/.test(cc || "") ? String.fromCodePoint(...[...cc].map((ch) => 127397 + ch.charCodeAt(0))) : "");
 const place = (cc) => (cc && cc !== "XX" ? `${flag(cc)} ${countryName(cc)}` : "");
-import { AGE_LABEL, convert, fmtMoney, GENDER_LABEL, googleAdsScript, NETWORKS, renderTemplate, SAMPLE_VARS, SOURCES, TEMPLATE_VARS } from "./tracker.js";
+import { AGE_LABEL, convert, fmtMoney, GENDER_LABEL, googleAdsScript, NETWORKS, renderTemplate, SAMPLE_VARS, shortProductName, SOURCES, TEMPLATE_VARS } from "./tracker.js";
 
 const SOURCE_LABEL = { ...SOURCES, none: "Sem rastreio" };
 const TYPE_LABEL = { sale: "Venda", upsell: "Upsell", refund: "Reembolso", chargeback: "Chargeback" };
@@ -173,8 +173,11 @@ export function resultsView(c, { s, range, byAd, srcFilter, netFilter = "", prod
   const roi = tot.cost ? tot.profit / tot.cost : null;
   const margin = tot.revenue > 0 ? tot.profit / tot.revenue : null;
   const ticket = tot.sales ? Math.round((money.gross || 0) / tot.sales) : null;
+  let tipN = 0;
+  // Tap/click/keyboard tooltip: works on the phone and the installed app, where there is no hover.
+  const infoTip = (label, hint) => { const id = `tip-${++tipN}`; return html` <span class="info-wrap"><button type="button" class="info" data-info aria-expanded="false" aria-controls="${id}" aria-label="O que é ${label}?">i</button><span class="info-pop" id="${id}" role="tooltip" hidden>${hint}</span></span>`; };
   const card = (label, value, hint, tone = "") => html`<div class="mcard">
-    <p class="mcard-label">${label}${hint ? html` <span class="info" title="${hint}" aria-label="${hint}">i</span>` : ""}</p>
+    <p class="mcard-label">${label}${hint ? infoTip(label, hint) : ""}</p>
     <p class="mcard-value ${tone}">${value}</p></div>`;
   const pctTxt = (x) => (x == null ? "—" : `${(x * 100).toFixed(1).replace(".", ",")}%`);
   const tone = (x) => (x == null ? "" : x < 0 ? "neg" : x > 0 ? "pos" : "");
@@ -203,7 +206,7 @@ ${empty}
   <div class="field desktop-only"><label for="f-network">Plataforma</label>
     <select id="f-network" name="network" data-autosubmit-select>${opt("", "Todas", netFilter)}${Object.entries(NETWORKS).filter(([k]) => k !== "other").map(([k, n]) => opt(k, n.name, netFilter))}</select></div>
   <div class="field desktop-only"><label for="f-product">Produto</label>
-    <select id="f-product" name="product" data-autosubmit-select>${opt("", "Todos", prodFilter)}${productNames.map((x) => opt(x, x, prodFilter))}</select></div>
+    <select id="f-product" name="product" data-autosubmit-select>${opt("", "Todos", prodFilter)}${productNames.map((x) => opt(x, shortProductName(x), prodFilter))}</select></div>
   <noscript><button class="btn btn-secondary" type="submit">Filtrar</button></noscript>
 </form>
 
@@ -236,7 +239,7 @@ ${networks.length ? html`<div class="net-cards mobile-only">${networks.map((n) =
       <h2 class="h-md">Vendas por produto</h2>
       ${products.length ? html`<ul class="rank">${products.map((x) => html`<li>
         <a href="/results?${new URLSearchParams({ ...base, product: x.product, ...(srcFilter ? { source: srcFilter } : {}) })}" class="rank-row">
-          <span class="rank-name">${x.product || "Sem nome do produto"}</span><span class="rank-val">${m(x.revenue)}</span></a>
+          <span class="rank-name" title="${x.product || ""}">${x.product ? shortProductName(x.product) : "Sem nome do produto"}</span><span class="rank-val">${m(x.revenue)}</span></a>
         <svg class="rank-bar" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="6" rx="3" class="rank-bg"/><rect width="${Math.max(2, Math.round((Math.abs(x.revenue) / maxProd) * 100))}" height="6" rx="3" class="rank-fg"/></svg>
         <span class="hint">${x.sales} ${x.sales === 1 ? "venda" : "vendas"}</span></li>`)}</ul>`
     : html`<p class="muted">Nenhuma venda por aqui.</p>`}
@@ -258,7 +261,7 @@ ${networks.length ? html`<div class="net-cards mobile-only">${networks.map((n) =
     ${card("ROI", pctTxt(roi), "Lucro dividido pelo gasto.", tone(roi))}
     ${card("Margem", pctTxt(margin), "Lucro dividido pelo faturamento líquido.", tone(margin))}
     <div class="mcard">
-      <p class="mcard-label">Cliques nos links <span class="info" title="Cliques de pessoas em todos os seus links curtos, sem robôs e sem bloqueados." aria-label="Cliques de pessoas em todos os seus links curtos, sem robôs e sem bloqueados.">i</span></p>
+      <p class="mcard-label">Cliques nos links${infoTip("Cliques nos links", "Cliques de pessoas em todos os seus links curtos, sem robôs e sem bloqueados.")}</p>
       <p class="mcard-value">${linkClicks.toLocaleString("pt-BR")}</p>
       <a class="btn btn-secondary btn-xs mcard-btn" href="/clicks?${new URLSearchParams(base)}">Ver por produto</a></div>
     ${card("Cliques rastreados", String(tot.clicks), "Cliques nos links com rastreio de vendas ligado.")}

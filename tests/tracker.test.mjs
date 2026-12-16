@@ -166,3 +166,11 @@ test("YouTube video id from any address", async () => {
   assert.equal(parseVideoId("https://vimeo.com/123"), null);
   assert.equal(parseVideoId("https://www.youtube.com/@canal"), null);
 });
+
+test("short product names drop offer clutter", () => {
+  assert.equal(T.shortProductName("Boltz Retro Device - CTC $69.99 - Presell Page - Accepts Paypal - (eCommerce / Product) - [US, CA]"), "Boltz Retro Device");
+  assert.equal(T.shortProductName("! SPOTLIGHT - Shirem FrostBlaze Thermal Snow Blower - Product Page [Multi-GEO] (Social,Banner) - CPA"), "Shirem FrostBlaze Thermal Snow Blower");
+  assert.equal(T.shortProductName("Vital Heat Shawl SS - US/CA"), "Vital Heat Shawl SS");
+  assert.equal(T.shortProductName("SodaSlim"), "SodaSlim");
+  assert.equal(T.shortProductName(""), "");
+});

@@ -728,6 +728,38 @@ class E2E(unittest.TestCase):
         csv = p.request.get(f"{self.base}/export/{key}/google.csv").text()
         self.assertIn('"GX","Cutti - Venda"', csv)
 
+    def test_t16_info_tips_and_short_product_names(self):
+        p = self.page
+        self.create("https://presell.exemplo.com/neve", slug="neve-g")
+        p.goto(self.base + "/links")
+        r0 = p.request.get(self.base + "/neve-g?src=google", max_redirects=0, headers={"User-Agent": HUMAN_UA, "CF-IPCountry": "US"})
+        self.assertIn(r0.status, (301, 302))
+        key = self.tracker_key()
+        longname = "! SPOTLIGHT - Shirem FrostBlaze Thermal Snow Blower - Product Page [Multi-GEO] (Social,Banner,Native) - CPA"
+        r = p.request.get(f"{self.base}/pb/{key}/clickbank", params={"amount": "50", "txid": "NV1", "product": longname})
+        self.assertIn(r.text(), ("ok", "ok (sem clique)", "ok (repetido)"))
+        p.goto(self.base + "/results?p=all")
+        name = p.locator(".rank-name", has_text="Shirem FrostBlaze Thermal Snow Blower").first
+        expect(name).to_have_text("Shirem FrostBlaze Thermal Snow Blower")
+        expect(name).to_have_attribute("title", longname)
+        # the "i" opens on click/tap and on the keyboard, and closes with Esc or a click elsewhere
+        tip = p.get_by_role("button", name="O que é Lucro?")
+        pop = p.locator("#" + tip.get_attribute("aria-controls"))
+        expect(pop).to_be_hidden()
+        tip.click()
+        expect(pop).to_be_visible()
+        expect(pop).to_have_text("Faturamento líquido menos o gasto.")
+        expect(tip).to_have_attribute("aria-expanded", "true")
+        if os.environ.get("SHOT"):
+            p.screenshot(path=os.environ["SHOT"])
+        p.keyboard.press("Escape")
+        expect(pop).to_be_hidden()
+        expect(tip).to_be_focused()
+        p.keyboard.press("Enter")
+        expect(pop).to_be_visible()
+        p.locator("h1").click()
+        expect(pop).to_be_hidden()
+
     def test_t02_newsbreak_csv_and_settings(self):
         p = self.page
         p.goto(self.base + "/tracking")

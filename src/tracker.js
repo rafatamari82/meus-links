@@ -460,3 +460,16 @@ export const AGE_LABEL = {
   AGE_RANGE_55_64: "55 a 64", AGE_RANGE_65_UP: "65 ou mais", AGE_RANGE_UNDETERMINED: "Desconhecida",
 };
 export const GENDER_LABEL = { FEMALE: "Mulheres", MALE: "Homens", UNDETERMINED: "Desconhecido" };
+
+// Short display name for long affiliate offer titles, e.g.
+// "! SPOTLIGHT - Shirem FrostBlaze Snow Blower - Product Page [Multi-GEO] - CPA" -> "Shirem FrostBlaze Snow Blower".
+// The full name stays the filter value and shows on hover; this is only for display.
+export function shortProductName(name) {
+  const full = String(name || "").trim();
+  if (!full) return "";
+  let s = full.replace(/^[^\p{L}\p{N}]+/u, "");          // leading "! ", "* "...
+  s = s.replace(/^[A-Z0-9 ]{3,}\s+-\s+/, "");             // leading ALL-CAPS tag: "SPOTLIGHT - "
+  s = s.split(/\s+[-–|]\s+|\s+[\[(]/)[0].trim();          // first part before " - ", " [", " ("
+  if (s.length > 48) s = s.slice(0, 46).replace(/\s+\S*$/, "") + "…";
+  return s || full;
+}

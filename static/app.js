@@ -32,6 +32,36 @@
     try { document.execCommand("copy"); } catch (e) {}
     document.body.removeChild(t);
   }
+  // "i" tips: open on tap/click/Enter, close on a second tap, a tap elsewhere or Esc.
+  function closeTips(except) {
+    document.querySelectorAll("[data-info][aria-expanded=true]").forEach(function (b) {
+      if (b === except) return;
+      b.setAttribute("aria-expanded", "false");
+      var p = document.getElementById(b.getAttribute("aria-controls")); if (p) p.hidden = true;
+    });
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-info]");
+    if (!b) { if (!e.target.closest(".info-pop")) closeTips(); return; }
+    e.preventDefault();
+    closeTips(b);
+    var p = document.getElementById(b.getAttribute("aria-controls"));
+    if (!p) return;
+    var open = b.getAttribute("aria-expanded") !== "true";
+    b.setAttribute("aria-expanded", String(open));
+    p.hidden = !open;
+    if (open) {
+      p.removeAttribute("data-edge");
+      var r = p.getBoundingClientRect();
+      if (r.right > window.innerWidth - 8) p.setAttribute("data-edge", "right");
+      else if (r.left < 8) p.setAttribute("data-edge", "left");
+    }
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    var open = document.querySelector("[data-info][aria-expanded=true]");
+    if (open) { closeTips(); open.focus(); }
+  });
   document.addEventListener("click", function (e) {
     var c = e.target.closest("[data-copy]");
     if (c) { e.preventDefault(); copy(c.getAttribute("data-copy"), c); return; }
