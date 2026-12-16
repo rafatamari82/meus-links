@@ -119,7 +119,7 @@ export const EN = {
   "Últimos avisos recebidos": "Latest notices received",
   "Tudo o que as redes e o Google Ads mandaram, inclusive o que foi ignorado. Use para conferir se a integração está certa.": "Everything the networks and Google Ads sent, including what was ignored. Use it to check the integration.",
   "Direto ou desconhecido": "Direct or unknown", "De onde vem o clique": "Where the click comes from", "De onde vieram": "Where they came from",
-  "Último clique": "Last click", "Detalhes dos cliques de:": "Click details for:",
+  "Último clique": "Last click", "Detalhes dos cliques de:": "Click details for:", "Países, aparelhos e cidades de:": "Countries, devices and cities for:",
 
   // ---- Links
   "Diminua o tamanho dos seus links e rastreie suas vendas.": "Shorten your links and track your sales.",

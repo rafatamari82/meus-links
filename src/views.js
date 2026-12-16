@@ -468,6 +468,14 @@ export function statsView(c, { link, sales = null, days, peak, today = 0, yester
     <a class="btn btn-primary" href="/links/${link.id}/edit">Editar</a>
   </div>
 </header>
+<form class="per-bar per-top" method="get" action="#per" id="per">
+  ${fromClicks ? html`<input type="hidden" name="from" value="clicks"><input type="hidden" name="p" value="${q.get("p") || "today"}">` : ""}
+  <span class="per-label">Países, aparelhos e cidades de:</span>
+  <div class="seg" role="group" aria-label="Período dos detalhes">
+    ${[["today", "Hoje"], ["yesterday", "Ontem"], ["7d", "7 dias"], ["30d", "30 dias"], ["all", "Tudo"]].map(([v, l]) => html`<button class="seg-btn${per === v ? " is-on" : ""}" type="submit" name="per" value="${v}" ${per === v ? raw('aria-pressed="true"') : raw('aria-pressed="false"')}>${l}</button>`)}
+  </div>
+  <span class="per-count">${perClicks} ${perClicks === 1 ? "clique" : "cliques"}</span>
+</form>
 <div class="stats-grid">
   <div class="card pad stat stat-today"><p class="stat-label">Hoje</p><p class="stat-value">${today}</p><p class="hint">Ontem: ${yesterday}</p></div>
   <div class="card pad stat"><p class="stat-label">Cliques no total</p><p class="stat-value">${link.clicks}</p></div>
@@ -487,14 +495,6 @@ export function statsView(c, { link, sales = null, days, peak, today = 0, yester
   <table class="sr-only"><caption>Cliques por dia</caption><tbody>${days.map(([d, n]) => html`<tr><th scope="row">${d}</th><td>${n}</td></tr>`)}</tbody></table>`
     : html`<p class="muted">Ainda sem cliques nos últimos 30 dias.</p>`}
 </section>
-<form class="per-bar" method="get" action="#per" id="per">
-  ${fromClicks ? html`<input type="hidden" name="from" value="clicks"><input type="hidden" name="p" value="${q.get("p") || "today"}">` : ""}
-  <span class="per-label">Detalhes dos cliques de:</span>
-  <div class="seg" role="group" aria-label="Período dos detalhes">
-    ${[["today", "Hoje"], ["yesterday", "Ontem"], ["7d", "7 dias"], ["30d", "30 dias"], ["all", "Tudo"]].map(([v, l]) => html`<button class="seg-btn${per === v ? " is-on" : ""}" type="submit" name="per" value="${v}" ${per === v ? raw('aria-pressed="true"') : raw('aria-pressed="false"')}>${l}</button>`)}
-  </div>
-  <span class="per-count">${perClicks} ${perClicks === 1 ? "clique" : "cliques"}</span>
-</form>
 <div class="stats-grid">
   ${breakdownCard("Países", countries, perClicks, "", "country")}
   ${breakdownCard("Aparelho", devices, perClicks, "", "device")}

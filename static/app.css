@@ -859,3 +859,4 @@ dialog.ip-dialog[open] { display: flex; }
 .lg-dot { width: 14px; height: 14px; border-radius: 50%; }
 .lg-dot-pct { background: #f5a524; }
 .lg-dot-bar { background: #0c7aa3; }
+.per-top { margin: var(--space-4) 0 var(--space-4); }
