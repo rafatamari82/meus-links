@@ -861,6 +861,14 @@ class E2E(unittest.TestCase):
         week_total = sum(int(re.search(r": (\d+) venda", t).group(1)) for t in [g.get_attribute("data-wk-tip") for g in perf.locator(".wk-bar").all()])
         self.assertGreaterEqual(week_total, 2)  # the old sale is in the chart now
         self.assertEqual(p.locator(".rank").first.inner_text(), rank_before)  # Vendas por produto did not move
+        # one day in the chart: a bar per sale, with the time it happened under it
+        p.goto(self.base + "/results?p=7d&chart=dw&wp=today")
+        day = p.locator("section.perf")
+        expect(day.locator("h2")).to_have_text(re.compile(r"^Vendas do dia \d\d/\d\d$"))
+        expect(day.locator(".wk-bar").first).to_have_attribute("data-wk-tip", re.compile(r"^\d\d:\d\d · R\$\s[\d.,]+ · "))
+        expect(day.locator(".perf-axx").first).to_have_text(re.compile(r"^\d\d:\d\d$"))
+        p.goto(self.base + "/results?p=7d&chart=dw&wp=all#perf")
+        perf = p.locator("section.perf")
         # the old charts are still in the menu
         perf.get_by_label("Métricas").select_option("rv")
         expect(p.locator("section.perf").get_by_role("heading", name="Faturamento e vendas")).to_be_visible()

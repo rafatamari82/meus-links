@@ -138,8 +138,24 @@ const moneyShort = (cents, cur) => {
   return `${sym} ${Math.round(v)}`;
 };
 
+// One day (Hoje/Ontem): a bar per sale at the time it happened, its value on top; the line is the day's running total.
+function daySalesChart(sr, cur, aliases) {
+  const v = sr.daySales;
+  if (!v.length) return html`<p class="muted pad">Nenhuma venda neste dia.</p>`;
+  let acc = 0;
+  const run = v.map((x) => (acc += x.value));
+  return barLineChart({
+    aria: `Vendas do dia ${sr.dayDate.slice(8, 10)}/${sr.dayDate.slice(5, 7)}`, labels: v.map((x) => x.hm), bars: v.map((x) => x.value), line: run,
+    barText: (x) => moneyShort(x, cur), barAxis: { fmt: (x) => moneyShort(x, cur) }, lineAxis: { fmt: (x) => moneyShort(x, cur) },
+    tips: v.map((x, i) => [x.hm, fmtMoney(x.value, cur), x.product ? productLabel(aliases, x.product) : "", `acumulado ${fmtMoney(run[i], cur)}`].filter(Boolean).join(" · ")),
+    legendBar: "Valor da venda", legendLine: "Acumulado do dia",
+    showVals: v.length <= 14, labelEvery: Math.max(1, Math.ceil(v.length / 14)),
+  });
+}
+
 // "Vendas por dia da semana": bars with the number of sales on each weekday, and the share of all sales as a line.
-function weekChart(sr, cur) {
+function weekChart(sr, cur, aliases) {
+  if (sr.daySales) return daySalesChart(sr, cur, aliases);
   const days = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
   const full = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
   const v = sr.week, total = v.reduce((a, b) => a + b, 0);
@@ -174,11 +190,11 @@ function timelineChart(sr, cur) {
 }
 
 // The chart card on the Overview: "Vendas por dia da semana" (default), "Faturamento e vendas", "Faturamento e gasto".
-function perfChart(sr, cur, keep) {
+function perfChart(sr, cur, keep, aliases = {}) {
   const second = sr.metric === "rc" ? { name: "Gasto", money: true } : { name: "Vendas", money: false };
   const isWeek = sr.metric === "dw";
   return html`<section class="card desktop-only perf" id="perf">
-  <div class="perf-head"><h2 class="h-md">${isWeek ? "Vendas por dia da semana" : sr.metric === "rc" ? "Faturamento e gasto" : "Faturamento e vendas"}</h2></div>
+  <div class="perf-head"><h2 class="h-md">${isWeek && sr.daySales ? `Vendas do dia ${sr.dayDate.slice(8, 10)}/${sr.dayDate.slice(5, 7)}` : isWeek ? "Vendas por dia da semana" : sr.metric === "rc" ? "Faturamento e gasto" : "Faturamento e vendas"}</h2></div>
   <form class="perf-ctrl" method="get" action="/results#perf">
     ${Object.entries(keep).map(([k, v]) => html`<input type="hidden" name="${k}" value="${v}">`)}
     <label for="perf-m">Métricas</label>
@@ -194,7 +210,7 @@ function perfChart(sr, cur, keep) {
     </select>
     <noscript><button class="btn btn-secondary btn-sm" type="submit">Ver</button></noscript>
   </form>
-  ${isWeek ? weekChart(sr, cur) : html`${timelineChart(sr, cur)}
+  ${isWeek ? weekChart(sr, cur, aliases) : html`${timelineChart(sr, cur)}
   <div class="perf-foot">
     <span>Faturamento: <strong>${fmtMoney((sr.timeline || []).reduce((t, x) => t + x.rev, 0), cur)}</strong></span>
     <span>${second.name}: <strong>${second.money ? fmtMoney((sr.timeline || []).reduce((t, x) => t + x.cost, 0) + (sr.gran === "hour" ? sr.dayCost || 0 : 0), cur) : n0((sr.timeline || []).reduce((t, x) => t + x.sales, 0))}</strong></span>
@@ -320,7 +336,7 @@ ${networks.length ? html`<div class="net-cards mobile-only">${networks.map((n) =
   </div>
 </div>
 
-${perfChart({ ...series, rangeLabel: RANGE_LABEL[series.wkPreset] || `${series.wkFrom} a ${series.wkTo}` }, cur, { ...base, ...withSrc, ...withBy })}
+${perfChart({ ...series, rangeLabel: RANGE_LABEL[series.wkPreset] || `${series.wkFrom} a ${series.wkTo}` }, cur, { ...base, ...withSrc, ...withBy }, aliases)}
 ${audienceSection(audience, m, cur)}
 <section class="card table-wrap desktop-only">
   <div class="table-head">

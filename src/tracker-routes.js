@@ -664,7 +664,7 @@ export async function resultsPage(c) {
   const cmp = compareWindow(range);
   const aliasesP = productAliases(c.db); // runs alongside the batch below
   // Every query goes to the database in one round trip (it is far away, so each trip costs).
-  const [clicks, convs, costs, nameRows, dRows, cRows, hasAnyRows, netRows, linkNets, pRows, prodNameRows, srcRows, demoRows, lifeRows, linkClickRows, weekRows, tlRows, tcRows] = (await db.batch([
+  const [clicks, convs, costs, nameRows, dRows, cRows, hasAnyRows, netRows, linkNets, pRows, prodNameRows, srcRows, demoRows, lifeRows, linkClickRows, weekRows, tlRows, tcRows, daySaleRows] = (await db.batch([
     db.prepare(
     `select source, coalesce(campaign, '') as campaign${adCol}, count(*) as n from tk_clicks
      where at >= ? and at < ?${netFilter ? " and link_id in (select id from links where network = ?)" : ""} group by source, campaign${adGroup}`,
@@ -724,6 +724,12 @@ export async function resultsPage(c) {
     `select substr(date, 1, ${gran === "month" ? 7 : 10}) as d, currency, sum(cost_cents) as cents from tk_costs
      where date >= ? and date <= ?${srcFilter ? " and source = ?" : ""} group by 1, 2`,
     ).bind(wkRange.from, wkRange.to, ...(srcFilter ? [srcFilter] : [])),
+    // one day in the chart: each sale with its time (one bar per sale)
+    db.prepare(
+    `select substr(datetime(v.at, '-${SP_OFFSET_H} hours'), 12, 5) as hm, v.currency, v.amount_cents as cents, v.product
+     from tk_conversions v left join tk_clicks k on k.id = v.click_id
+     where v.at >= ? and v.at < ? and v.type in ('sale', 'upsell')${srcSql}${vSql} order by v.at limit ${chartDays === 1 ? 300 : 0}`,
+    ).bind(wkRange.start, wkRange.end, ...(srcFilter ? [srcFilter] : []), ...vArgs),
   ])).map((r) => r.results || []);
   const linkClicks = linkClickRows[0]?.n || 0;
   const lifetimeBrl = lifeRows.reduce((a, r) => a + sumRev(r.type, T.convert(r.cents || 0, r.currency, "BRL", s)), 0);
@@ -822,7 +828,8 @@ export async function resultsPage(c) {
   if (wkRange.preset !== "all" && chartDays <= 62) {
     for (let d = wkRange.to; d >= wkRange.from; d = addDays(d, -1)) weekDates[new Date(`${d}T12:00:00Z`).getUTCDay()].push(`${d.slice(8, 10)}/${d.slice(5, 7)}`);
   }
-  const series = { ...cmp, metric, week, weekRev, weekDates, timeline, gran, dayCost, wkPreset: wkRange.preset, wkOwn: !!wkPreset, wkFrom: wkRange.from, wkTo: wkRange.to, cur: pick(cmp.curKeys), prev: cmp.prevKeys ? pick(cmp.prevKeys) : null };
+  const daySales = chartDays === 1 ? daySaleRows.map((r) => ({ hm: r.hm, value: conv(r.cents, r.currency), product: r.product || "" })) : null;
+  const series = { ...cmp, metric, week, weekRev, weekDates, daySales, dayDate: wkRange.from, timeline, gran, dayCost, wkPreset: wkRange.preset, wkOwn: !!wkPreset, wkFrom: wkRange.from, wkTo: wkRange.to, cur: pick(cmp.curKeys), prev: cmp.prevKeys ? pick(cmp.prevKeys) : null };
 
   const hasAny = hasAnyRows[0]?.n || 0;
   // Per network, for the cards: networks of tracked links plus any that sent a sale in the period.

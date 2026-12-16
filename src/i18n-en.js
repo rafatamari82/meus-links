@@ -397,7 +397,7 @@ Object.assign(EN, { "Vendas por dia da semana": "Sales by day of week", "% de ve
 ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"].forEach((m, i) => {
   EN[`${m}/{1}`] = `${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][i]}/{1}`;
 });
-Object.assign(EN, { "gasto {1}": "spend {1}", "Faturamento e gasto": "Revenue and spend", "Faturamento e vendas": "Revenue and sales", "{1} mil": "{1}K" });
+Object.assign(EN, { "Valor da venda": "Sale amount", "Acumulado do dia": "Day's running total", "acumulado {1}": "running total {1}", "Nenhuma venda neste dia.": "No sales on this day.", "Vendas do dia {1}": "Sales on {1}", "gasto {1}": "spend {1}", "Faturamento e gasto": "Revenue and spend", "Faturamento e vendas": "Revenue and sales", "{1} mil": "{1}K" });
 
 // Text with a name or list inside. `tr` translates a piece (or returns it unchanged).
 export const EN_PATTERNS = [
