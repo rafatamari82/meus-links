@@ -646,6 +646,10 @@ export async function resultsPage(c) {
   const WK = ["today", "yesterday", "7d", "30d", "month", "all"];
   const wkPreset = WK.includes(c.url.searchParams.get("wp")) ? c.url.searchParams.get("wp") : null;
   const wkRange = wkPreset ? readRange(new URLSearchParams({ p: wkPreset })) : range;
+  // Bars over time ("Faturamento e vendas" / "e gasto"): hours for one day, months past 62 days, days otherwise.
+  const chartDays = Math.round((Date.parse(wkRange.to) - Date.parse(wkRange.from)) / 864e5) + 1;
+  const gran = wkRange.preset === "all" || chartDays > 62 ? "month" : chartDays === 1 ? "hour" : "day";
+  const gLen = gran === "hour" ? 13 : gran === "month" ? 7 : 10;
   const byAd = c.url.searchParams.get("by") === "ad";
   const srcFilter = c.url.searchParams.get("source") || "";
   const netFilter = T.NETWORKS[c.url.searchParams.get("network")] ? c.url.searchParams.get("network") : "";
@@ -660,7 +664,7 @@ export async function resultsPage(c) {
   const cmp = compareWindow(range);
   const aliasesP = productAliases(c.db); // runs alongside the batch below
   // Every query goes to the database in one round trip (it is far away, so each trip costs).
-  const [clicks, convs, costs, nameRows, dRows, cRows, hasAnyRows, netRows, linkNets, pRows, prodNameRows, srcRows, demoRows, lifeRows, linkClickRows, weekRows] = (await db.batch([
+  const [clicks, convs, costs, nameRows, dRows, cRows, hasAnyRows, netRows, linkNets, pRows, prodNameRows, srcRows, demoRows, lifeRows, linkClickRows, weekRows, tlRows, tcRows] = (await db.batch([
     db.prepare(
     `select source, coalesce(campaign, '') as campaign${adCol}, count(*) as n from tk_clicks
      where at >= ? and at < ?${netFilter ? " and link_id in (select id from links where network = ?)" : ""} group by source, campaign${adGroup}`,
@@ -709,6 +713,17 @@ export async function resultsPage(c) {
      from tk_conversions v left join tk_clicks k on k.id = v.click_id
      where v.at >= ? and v.at < ?${srcSql}${vSql} group by 1, v.type, v.currency`,
     ).bind(wkRange.start, wkRange.end, ...(srcFilter ? [srcFilter] : []), ...vArgs),
+    // revenue and sales per hour/day/month of the chart's period
+    db.prepare(
+    `select substr(datetime(v.at, '-${SP_OFFSET_H} hours'), 1, ${gLen}) as d, v.type, v.currency, sum(v.amount_cents) as cents, count(*) as n
+     from tk_conversions v left join tk_clicks k on k.id = v.click_id
+     where v.at >= ? and v.at < ?${srcSql}${vSql} group by 1, v.type, v.currency`,
+    ).bind(wkRange.start, wkRange.end, ...(srcFilter ? [srcFilter] : []), ...vArgs),
+    // ad spend per day/month of the chart's period (spend is daily: in the hour view it sits on the day)
+    db.prepare(
+    `select substr(date, 1, ${gran === "month" ? 7 : 10}) as d, currency, sum(cost_cents) as cents from tk_costs
+     where date >= ? and date <= ?${srcFilter ? " and source = ?" : ""} group by 1, 2`,
+    ).bind(wkRange.from, wkRange.to, ...(srcFilter ? [srcFilter] : [])),
   ])).map((r) => r.results || []);
   const linkClicks = linkClickRows[0]?.n || 0;
   const lifetimeBrl = lifeRows.reduce((a, r) => a + sumRev(r.type, T.convert(r.cents || 0, r.currency, "BRL", s)), 0);
@@ -783,7 +798,31 @@ export async function resultsPage(c) {
     if (r.type === "sale" || r.type === "upsell") week[r.w] += r.n;
     weekRev[r.w] += sumRev(r.type, conv(r.cents, r.currency));
   }
-  const series = { ...cmp, metric, week, weekRev, wkPreset: wkRange.preset, wkOwn: !!wkPreset, wkFrom: wkRange.from, wkTo: wkRange.to, cur: pick(cmp.curKeys), prev: cmp.prevKeys ? pick(cmp.prevKeys) : null };
+  // the timeline for the bar charts: every hour/day/month of the period, empty ones included
+  const tl = {};
+  const tAdd = (k) => (tl[k] ||= { rev: 0, sales: 0, cost: 0 });
+  for (const r of tlRows) {
+    const x = tAdd(r.d);
+    x.rev += sumRev(r.type, conv(r.cents, r.currency));
+    if (r.type === "sale" || r.type === "upsell") x.sales += r.n;
+  }
+  let dayCost = 0;
+  for (const r of tcRows) { if (gran === "hour") dayCost += conv(r.cents, r.currency); else tAdd(r.d).cost += conv(r.cents, r.currency); }
+  const tKeys = [];
+  if (gran === "hour") for (let h = 0; h < 24; h++) tKeys.push(`${wkRange.from} ${String(h).padStart(2, "0")}`);
+  else if (gran === "day") for (let d = wkRange.from; d <= wkRange.to; d = addDays(d, 1)) tKeys.push(d);
+  else {
+    const seen = Object.keys(tl).sort();
+    let m = wkRange.preset === "all" ? (seen[0] || wkRange.to.slice(0, 7)) : wkRange.from.slice(0, 7);
+    for (; m <= wkRange.to.slice(0, 7); m = addDays(`${m}-28`, 7).slice(0, 7)) tKeys.push(m);
+  }
+  const timeline = tKeys.map((k) => ({ k, ...(tl[k] || { rev: 0, sales: 0, cost: 0 }) }));
+  // the dates behind each weekday (up to 62 days; "Tudo" is too long to list)
+  const weekDates = [[], [], [], [], [], [], []];
+  if (wkRange.preset !== "all" && chartDays <= 62) {
+    for (let d = wkRange.to; d >= wkRange.from; d = addDays(d, -1)) weekDates[new Date(`${d}T12:00:00Z`).getUTCDay()].push(`${d.slice(8, 10)}/${d.slice(5, 7)}`);
+  }
+  const series = { ...cmp, metric, week, weekRev, weekDates, timeline, gran, dayCost, wkPreset: wkRange.preset, wkOwn: !!wkPreset, wkFrom: wkRange.from, wkTo: wkRange.to, cur: pick(cmp.curKeys), prev: cmp.prevKeys ? pick(cmp.prevKeys) : null };
 
   const hasAny = hasAnyRows[0]?.n || 0;
   // Per network, for the cards: networks of tracked links plus any that sent a sale in the period.

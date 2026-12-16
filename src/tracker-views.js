@@ -82,88 +82,103 @@ function goalCard(cents, v0) {
 </section>`;
 }
 
-// "Vendas por dia da semana": bars with the number of sales on each weekday, and the share of all sales as a line.
-function weekChart(sr, cur) {
-  const W = 1000, H = 330, L = 64, R = 64, T = 34, B = 44;
-  const pw = W - L - R, ph = H - T - B;
-  const days = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
-  const full = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
-  const v = sr.week, total = v.reduce((a, b) => a + b, 0);
-  const n0 = (x) => Math.round(x).toLocaleString("pt-BR");
-  const stepOf = (m) => { const s = Math.max(1, m / 8); const e = 10 ** Math.floor(Math.log10(s)); const f = s / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e; };
-  const step = Math.max(1, Math.ceil(stepOf(Math.max(...v, 1))));
-  const maxL = step * Math.max(1, Math.ceil(Math.max(...v, 1) / step));
-  const nTicks = Math.round(maxL / step);
-  const slot = pw / 7, bw = Math.min(24, slot * 0.2); // thin, square bars, as in the reference
+// Bar + line chart (the style of "Vendas por dia da semana"): thin square bars with their value on top,
+// an orange line on its own right axis, and a balloon with the details on hover.
+function barLineChart({ aria, labels, sublabels = null, bars, line, barText, barAxis, lineAxis, tips, legendBar, legendLine, showVals = true, labelEvery = 1 }) {
+  const W = 1000, H = sublabels ? 350 : 330, L = 72, R = 72, T = 34, B = sublabels ? 64 : 44;
+  const pw = W - L - R, ph = H - T - B, n = bars.length;
+  const niceStep = (m) => { const s = Math.max(m / 8, 1e-9); const e = 10 ** Math.floor(Math.log10(s)); const f = s / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e; };
+  const maxB = Math.max(...bars, 0);
+  const stepB = barAxis.int ? Math.max(1, Math.ceil(niceStep(Math.max(maxB, 1)))) : niceStep(Math.max(maxB, 1));
+  const topB = stepB * Math.max(1, Math.ceil(maxB / stepB));
+  const ticksB = Math.round(topB / stepB);
+  const yB = (x) => T + ph - (ph * Math.max(0, x)) / topB;
+  let topL, ticksL, stepL;
+  if (lineAxis.pct) { topL = 1; ticksL = 10; stepL = 0.1; } else {
+    const maxL = Math.max(...line, 0);
+    stepL = lineAxis.int ? Math.max(1, Math.ceil(niceStep(Math.max(maxL, 1) * 8 / ticksB) )) : niceStep(Math.max(maxL, 1) * 8 / ticksB);
+    ticksL = ticksB; topL = stepL * ticksL;
+  }
+  const yL = (x) => T + ph - (ph * Math.max(0, x)) / topL;
+  const slot = pw / n, bw = Math.min(24, slot * 0.45);
   const cx = (i) => L + slot * i + slot / 2;
-  const yL = (x) => T + ph - (ph * x) / maxL;
-  const yR = (p) => T + ph - ph * p; // p from 0 to 1
-  const pts = v.map((x, i) => [cx(i), yR(total ? x / total : 0)]);
-  // smooth line through the points (Catmull-Rom as cubic Bézier)
+  const pts = line.map((x, i) => [cx(i), yL(x)]);
   const path = pts.map((p, i) => {
     if (!i) return `M${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
     const p0 = pts[i - 2] || pts[i - 1], p1 = pts[i - 1], p3 = pts[i + 1] || p;
-    const cl = (y) => Math.min(Math.max(y, Math.min(p1[1], p[1])), Math.max(p1[1], p[1])); // no overshoot past the points (never below 0%)
+    const cl = (y) => Math.min(Math.max(y, Math.min(p1[1], p[1])), Math.max(p1[1], p[1])); // no overshoot past the points
     const c1 = [p1[0] + (p[0] - p0[0]) / 6, cl(p1[1] + (p[1] - p0[1]) / 6)], c2 = [p[0] - (p3[0] - p1[0]) / 6, cl(p[1] - (p3[1] - p1[1]) / 6)];
     return `C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
   }).join(" ");
-  const pct = (x) => `${Math.round(total ? (x / total) * 100 : 0)}%`;
-  if (!total) return html`<p class="muted pad">Nenhuma venda neste período.</p>`;
-  return html`<div class="wk-wrap"><div class="wk-tip" hidden></div><svg class="perf-svg wk-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Vendas por dia da semana, ${sr.rangeLabel}">
-    ${Array.from({ length: nTicks + 1 }, (_, i) => { const yy = yL(step * i); return html`<line class="perf-grid" x1="${L}" x2="${W - R}" y1="${yy.toFixed(1)}" y2="${yy.toFixed(1)}"/>
-    <text class="wk-axl" x="${L - 10}" y="${(yy + 4).toFixed(1)}" text-anchor="end">${n0(step * i)}</text>`; })}
-    ${Array.from({ length: 11 }, (_, i) => html`<text class="wk-axr" x="${W - R + 10}" y="${(yR(i / 10) + 4).toFixed(1)}">${i * 10}%</text>`)}
-    ${v.map((x, i) => { const tip = `${full[i]}: ${n0(x)} ${x === 1 ? "venda" : "vendas"} · ${fmtMoney(sr.weekRev?.[i] || 0, cur)}`; return html`<g class="wk-bar" data-wk-tip="${tip}" aria-label="${tip}" tabindex="0" role="img">
+  return html`<div class="wk-wrap"><div class="wk-tip" hidden></div><svg class="perf-svg wk-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${aria}">
+    ${Array.from({ length: ticksB + 1 }, (_, i) => { const yy = yB(stepB * i); return html`<line class="perf-grid" x1="${L}" x2="${W - R}" y1="${yy.toFixed(1)}" y2="${yy.toFixed(1)}"/>
+    <text class="wk-axl" x="${L - 10}" y="${(yy + 4).toFixed(1)}" text-anchor="end">${barAxis.fmt(stepB * i)}</text>`; })}
+    ${Array.from({ length: ticksL + 1 }, (_, i) => html`<text class="wk-axr" x="${W - R + 10}" y="${(yL(stepL * i) + 4).toFixed(1)}">${lineAxis.fmt(stepL * i)}</text>`)}
+    ${bars.map((x, i) => html`<g class="wk-bar" data-wk-tip="${tips[i]}" aria-label="${tips[i]}" tabindex="0" role="img">
       <rect class="wk-hit" x="${(cx(i) - slot / 2).toFixed(1)}" y="${T - 30}" width="${slot.toFixed(1)}" height="${(ph + 30).toFixed(1)}"/>
-      <rect x="${(cx(i) - bw / 2).toFixed(1)}" y="${yL(x).toFixed(1)}" width="${bw.toFixed(1)}" height="${(T + ph - yL(x)).toFixed(1)}"/>
-      ${x ? html`<text class="wk-val" x="${cx(i).toFixed(1)}" y="${(yL(x) - 7).toFixed(1)}" text-anchor="middle">${n0(x)}</text>` : ""}
-      <text class="perf-axx" x="${cx(i).toFixed(1)}" y="${H - 14}" text-anchor="middle">${days[i]}</text></g>`; })}
+      <rect x="${(cx(i) - bw / 2).toFixed(1)}" y="${yB(x).toFixed(1)}" width="${bw.toFixed(1)}" height="${(T + ph - yB(x)).toFixed(1)}"/>
+      ${i % labelEvery === 0 || i === n - 1 ? html`<text class="perf-axx" x="${cx(i).toFixed(1)}" y="${H - (sublabels ? 34 : 14)}" text-anchor="middle">${labels[i]}</text>` : ""}
+      ${sublabels?.[i] ? html`<text class="wk-sub" x="${cx(i).toFixed(1)}" y="${H - 14}" text-anchor="middle">${sublabels[i]}</text>` : ""}</g>`)}
     <path class="wk-line" d="${path}"/>
-    ${pts.map((p, i) => html`<circle class="wk-dot" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="6"><title>${full[i]}: ${pct(v[i])} das vendas</title></circle>`)}
+    ${n <= 31 ? pts.map((p) => html`<circle class="wk-dot" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${n > 14 ? 4 : 6}"/>`) : ""}
+    ${showVals ? bars.map((x, i) => (x ? html`<text class="wk-val" x="${cx(i).toFixed(1)}" y="${(yB(x) - 7).toFixed(1)}" text-anchor="middle">${barText(x)}</text>` : "")) : ""}
   </svg></div>
   <div class="perf-legend wk-legend">
-    <span><i class="lg lg-dot lg-dot-pct"></i>% de vendas</span>
-    <span><i class="lg lg-dot lg-dot-bar"></i>Total de vendas</span>
+    <span><i class="lg lg-dot lg-dot-pct"></i>${legendLine}</span>
+    <span><i class="lg lg-dot lg-dot-bar"></i>${legendBar}</span>
   </div>`;
 }
 
+const n0 = (x) => Math.round(x).toLocaleString("pt-BR");
+// "R$ 950", "R$ 1,2 mil", "R$ 12 mil", "R$ 1,3 mi" for the small numbers on the chart
+const moneyShort = (cents, cur) => {
+  const v = cents / 100, sym = cur === "USD" ? "US$" : cur === "EUR" ? "€" : "R$";
+  if (Math.abs(v) >= 1e6) return `${sym} ${(v / 1e6).toFixed(1).replace(".", ",")} mi`;
+  if (Math.abs(v) >= 1e3) return `${sym} ${(v / 1e3).toFixed(Math.abs(v) >= 1e4 ? 0 : 1).replace(".", ",")} mil`;
+  return `${sym} ${Math.round(v)}`;
+};
+
+// "Vendas por dia da semana": bars with the number of sales on each weekday, and the share of all sales as a line.
+function weekChart(sr, cur) {
+  const days = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+  const full = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+  const v = sr.week, total = v.reduce((a, b) => a + b, 0);
+  if (!total) return html`<p class="muted pad">Nenhuma venda neste período.</p>`;
+  return barLineChart({
+    aria: `Vendas por dia da semana, ${sr.rangeLabel}`, labels: days, bars: v, line: v.map((x) => x / total),
+    barText: n0, barAxis: { int: true, fmt: n0 }, lineAxis: { pct: true, fmt: (p) => `${Math.round(p * 100)}%` },
+    // the exact date next to the day: one date when the period has that weekday once, the list of dates otherwise
+    sublabels: (sr.weekDates || []).every((d) => d.length <= 1) && (sr.weekDates || []).some((d) => d.length) ? sr.weekDates.map((d) => d[0] || "") : null,
+    tips: v.map((x, i) => { const d = sr.weekDates?.[i] || []; return `${full[i]}${d.length === 1 ? `, ${d[0]}` : d.length ? ` (${d.join(", ")})` : ""}: ${n0(x)} ${x === 1 ? "venda" : "vendas"} · ${fmtMoney(sr.weekRev?.[i] || 0, cur)}`; }),
+    legendBar: "Total de vendas", legendLine: "% de vendas",
+  });
+}
+
+const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+// "Faturamento e vendas" / "Faturamento e gasto": revenue bars over time, sales or spend as the line.
+function timelineChart(sr, cur) {
+  const t = sr.timeline || [];
+  const withCost = sr.metric === "rc";
+  const bars = t.map((x) => x.rev), line = t.map((x) => (withCost ? x.cost : x.sales));
+  if (!bars.some(Boolean) && !line.some(Boolean)) return html`<p class="muted pad">Sem vendas nem gasto neste período.</p>`;
+  const label = (k) => (sr.gran === "hour" ? `${k.slice(11)}h` : sr.gran === "month" ? `${MONTHS[Number(k.slice(5, 7)) - 1]}/${k.slice(2, 4)}` : `${k.slice(8, 10)}/${k.slice(5, 7)}`);
+  const what = (x) => (withCost ? `gasto ${fmtMoney(x.cost, cur)}` : `${n0(x.sales)} ${x.sales === 1 ? "venda" : "vendas"}`);
+  return barLineChart({
+    aria: `Faturamento e ${withCost ? "gasto" : "vendas"}, ${sr.rangeLabel}`, labels: t.map((x) => label(x.k)), bars, line,
+    barText: (v) => moneyShort(v, cur), barAxis: { fmt: (v) => moneyShort(v, cur) },
+    lineAxis: withCost ? { fmt: (v) => moneyShort(v, cur) } : { int: true, fmt: n0 },
+    tips: t.map((x) => `${label(x.k)}: ${fmtMoney(x.rev, cur)} · ${what(x)}`),
+    legendBar: "Faturamento", legendLine: withCost ? "Gasto" : "Vendas",
+    showVals: t.length <= 14, labelEvery: Math.max(1, Math.ceil(t.length / 12)),
+  });
+}
+
+// The chart card on the Overview: "Vendas por dia da semana" (default), "Faturamento e vendas", "Faturamento e gasto".
 function perfChart(sr, cur, keep) {
-  const W = 1000, H = 300, L = 72, R = 72, T = 16, B = 40;
-  const pw = W - L - R, ph = H - T - B;
-  const second = sr.metric === "rc"
-    ? { key: "cost", name: "Gasto", money: true }
-    : { key: "sales", name: "Vendas", money: false };
-  const run = (arr, key) => { let s = 0; return arr.map((x) => (s += x[key] || 0)); };
-  const cRev = run(sr.cur, "rev"), c2 = run(sr.cur, second.key);
-  const pRev = sr.prev ? run(sr.prev, "rev") : [], p2 = sr.prev ? run(sr.prev, second.key) : [];
-  const n = Math.max(sr.cur.length, sr.prev ? sr.prev.length : 0, 2);
-  const nice = (v) => {
-    if (v <= 0) return 1;
-    const e = 10 ** Math.floor(Math.log10(v)), f = v / e;
-    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e;
-  };
-  const maxL = nice(Math.max(1, ...cRev, ...pRev));
-  // Sales are whole numbers: the right axis steps by 1, 2, 5, 10... so every tick is an integer.
-  const intStep = (v) => { const s = Math.max(1, Math.ceil(v / 4)); const e = 10 ** Math.floor(Math.log10(s)); const f = s / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * e; };
-  const maxR = second.money ? nice(Math.max(1, ...c2, ...p2)) : 4 * intStep(Math.max(4, ...c2, ...p2));
-  const x = (i) => L + (pw * i) / (n - 1);
-  const yL = (v) => T + ph - (ph * Math.max(0, v)) / maxL;
-  const yR = (v) => T + ph - (ph * Math.max(0, v)) / maxR;
-  const line = (vals, y) => vals.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
-  const area = (vals, y) => (vals.length ? `${line(vals, y)} L${x(vals.length - 1).toFixed(1)} ${T + ph} L${x(0).toFixed(1)} ${T + ph} Z` : "");
-  const short = (v) => (v >= 1e6 ? `${(v / 1e6).toFixed(1).replace(".", ",")} mi` : v >= 1e3 ? `${(v / 1e3).toFixed(v >= 1e4 ? 0 : 1).replace(".", ",")} mil` : String(Math.round(v)));
-  const money = (cents) => short(cents / 100);
-  const ticks = [0, 1, 2, 3, 4];
-  const label = (k) => (sr.hourly ? `${k.slice(11)}h` : sr.byDayOfMonth ? k.slice(8, 10) : `${k.slice(8, 10)}/${k.slice(5, 7)}`);
-  const keys = sr.cur.length >= (sr.prev?.length || 0) ? sr.cur.map((p) => p.k) : sr.prev.map((p) => p.k);
-  const step = Math.max(1, Math.ceil(n / 12));
-  const totCur = { rev: cRev.at(-1) || 0, two: c2.at(-1) || 0 };
-  const totPrev = { rev: pRev.at(-1) || 0, two: p2.at(-1) || 0 };
-  const fmt2 = (v) => (second.money ? fmtMoney(v, cur) : String(v));
-  const empty = !totCur.rev && !totCur.two && !totPrev.rev && !totPrev.two;
+  const second = sr.metric === "rc" ? { name: "Gasto", money: true } : { name: "Vendas", money: false };
   const isWeek = sr.metric === "dw";
   return html`<section class="card desktop-only perf" id="perf">
-  <div class="perf-head"><h2 class="h-md">${isWeek ? "Vendas por dia da semana" : "Desempenho"}</h2></div>
+  <div class="perf-head"><h2 class="h-md">${isWeek ? "Vendas por dia da semana" : sr.metric === "rc" ? "Faturamento e gasto" : "Faturamento e vendas"}</h2></div>
   <form class="perf-ctrl" method="get" action="/results#perf">
     ${Object.entries(keep).map(([k, v]) => html`<input type="hidden" name="${k}" value="${v}">`)}
     <label for="perf-m">Métricas</label>
@@ -172,36 +187,17 @@ function perfChart(sr, cur, keep) {
       <option value="rv" ${sr.metric === "rv" ? raw("selected") : ""}>Faturamento e vendas</option>
       <option value="rc" ${sr.metric === "rc" ? raw("selected") : ""}>Faturamento e gasto</option>
     </select>
-    ${isWeek ? html`<label for="perf-wp">Período</label>
+    <label for="perf-wp">Período</label>
     <select id="perf-wp" name="wp" data-autosubmit-select>
       ${sr.wkPreset === "custom" ? html`<option value="" selected>${sr.rangeLabel}</option>` : ""}
       ${[["today", "Hoje"], ["yesterday", "Ontem"], ["7d", "Últimos 7 dias"], ["30d", "Últimos 30 dias"], ["month", "Este mês"], ["all", "Tudo"]].map(([v, l]) => html`<option value="${v}" ${sr.wkPreset === v ? raw("selected") : ""}>${l}</option>`)}
-    </select>` : html`<span class="perf-time"><strong>Tempo</strong> ${sr.curLabel}${sr.prev ? ` x ${sr.prevLabel}` : ""}</span>`}
+    </select>
     <noscript><button class="btn btn-secondary btn-sm" type="submit">Ver</button></noscript>
   </form>
-  ${isWeek ? weekChart(sr, cur) : empty ? html`<p class="muted pad">Sem vendas nem gasto neste período.</p>` : html`
-  <svg class="perf-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Faturamento e ${second.name.toLowerCase()} acumulados, ${sr.curLabel}${sr.prev ? ` comparado com ${sr.prevLabel}` : ""}">
-    ${ticks.map((i) => { const yy = T + ph - (ph * i) / 4; return html`<line class="perf-grid" x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}"/>
-    <text class="perf-axl" x="${L - 10}" y="${yy + 4}" text-anchor="end">${money((maxL * i) / 4)}</text>
-    <text class="perf-axr" x="${W - R + 10}" y="${yy + 4}">${second.money ? money((maxR * i) / 4) : short((maxR * i) / 4)}</text>`; })}
-    ${keys.map((k, i) => (i % step === 0 || i === keys.length - 1) && (i === keys.length - 1 ? true : keys.length - 1 - i >= step / 2) ? html`<text class="perf-axx" x="${x(i)}" y="${H - 14}" text-anchor="middle">${label(k)}</text>` : "")}
-    ${sr.prev ? html`<path class="perf-area-2" d="${area(p2, yR)}"/><path class="perf-area-1" d="${area(pRev, yL)}"/>` : ""}
-    <path class="perf-line-2" d="${line(c2, yR)}"/>
-    <path class="perf-line-1" d="${line(cRev, yL)}"/>
-    ${cRev.length ? html`<circle class="perf-end-2" cx="${x(c2.length - 1).toFixed(1)}" cy="${yR(c2.at(-1)).toFixed(1)}" r="4"/><circle class="perf-end-1" cx="${x(cRev.length - 1).toFixed(1)}" cy="${yL(cRev.at(-1)).toFixed(1)}" r="4"/>` : ""}
-    ${sr.cur.map((p, i) => html`<circle class="perf-dot" cx="${x(i).toFixed(1)}" cy="${yL(cRev[i]).toFixed(1)}" r="9"><title>${label(p.k)}: faturamento ${fmtMoney(cRev[i], cur)} · ${second.name.toLowerCase()} ${fmt2(c2[i])}${sr.prev && sr.prev[i] ? ` (antes: ${fmtMoney(pRev[i], cur)} · ${fmt2(p2[i])})` : ""}</title></circle>`)}
-    <text class="perf-axt" transform="translate(16 ${T + ph / 2}) rotate(-90)" text-anchor="middle">Faturamento</text>
-    <text class="perf-axt perf-axt-2" transform="translate(${W - 14} ${T + ph / 2}) rotate(90)" text-anchor="middle">${second.name}</text>
-  </svg>
-  <div class="perf-legend">
-    <span><i class="lg lg-line-1"></i>Faturamento ${sr.curLabel.toLowerCase()}</span>
-    ${sr.prev ? html`<span><i class="lg lg-area-1"></i>Faturamento ${sr.prevLabel.toLowerCase()}</span>` : ""}
-    <span><i class="lg lg-line-2"></i>${second.name} ${sr.curLabel.toLowerCase()}</span>
-    ${sr.prev ? html`<span><i class="lg lg-area-2"></i>${second.name} ${sr.prevLabel.toLowerCase()}</span>` : ""}
-  </div>
+  ${isWeek ? weekChart(sr, cur) : html`${timelineChart(sr, cur)}
   <div class="perf-foot">
-    <span>Faturamento: <strong>${fmtMoney(totCur.rev, cur)}</strong>${sr.prev ? html` <span class="muted">vs</span> <strong>${fmtMoney(totPrev.rev, cur)}</strong>` : ""}</span>
-    <span>${second.name}: <strong>${fmt2(totCur.two)}</strong>${sr.prev ? html` <span class="muted">vs</span> <strong>${fmt2(totPrev.two)}</strong>` : ""}</span>
+    <span>Faturamento: <strong>${fmtMoney((sr.timeline || []).reduce((t, x) => t + x.rev, 0), cur)}</strong></span>
+    <span>${second.name}: <strong>${second.money ? fmtMoney((sr.timeline || []).reduce((t, x) => t + x.cost, 0) + (sr.gran === "hour" ? sr.dayCost || 0 : 0), cur) : n0((sr.timeline || []).reduce((t, x) => t + x.sales, 0))}</strong></span>
   </div>`}
 </section>`;
 }

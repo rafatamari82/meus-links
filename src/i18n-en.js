@@ -388,8 +388,16 @@ Object.assign(EN, { "Vendas por dia da semana": "Sales by day of week", "% de ve
   EN[`${f}: {1} vendas ({2})`] = `${ef}: {1} sales ({2})`;
   EN[`${f}: {1} das vendas`] = `${ef}: {1} of sales`;
   EN[`${f}: {1} venda`] = `${ef}: {1} sale`;
+  EN[`${f}, {1}: {2} venda`] = `${ef}, {1}: {2} sale`;
+  EN[`${f}, {1}: {2} vendas`] = `${ef}, {1}: {2} sales`;
   EN[`${f}: {1} vendas`] = `${ef}: {1} sales`;
 });
+
+// Bar charts over time: month labels ("dez/26") and the spend part of the balloon
+["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"].forEach((m, i) => {
+  EN[`${m}/{1}`] = `${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][i]}/{1}`;
+});
+Object.assign(EN, { "gasto {1}": "spend {1}", "Faturamento e gasto": "Revenue and spend", "Faturamento e vendas": "Revenue and sales", "{1} mil": "{1}K" });
 
 // Text with a name or list inside. `tr` translates a piece (or returns it unchanged).
 export const EN_PATTERNS = [
@@ -408,6 +416,9 @@ export const EN_PATTERNS = [
   [/^(\S+) já está em uso em (\S+)\.$/, (_, a, b) => `${a} is already in use on ${b}.`],
   [/^Link (\S+) apagado\.$/, (_, a) => `Link ${a} deleted.`],
   [/^Painel: (.+)$/, (_, a) => `Panel: ${a}`],
+  [/^(Domingo|Segunda|Terça|Quarta|Quinta|Sexta|Sábado) \(([\d/, ]+)\): ([\d.]+) (venda|vendas) · (.+)$/, (_, d, ds, n, v, m) =>
+    `${{ Domingo: "Sunday", Segunda: "Monday", Terça: "Tuesday", Quarta: "Wednesday", Quinta: "Thursday", Sexta: "Friday", Sábado: "Saturday" }[d]} (${ds}): ${n} ${v === "venda" ? "sale" : "sales"} · ${m}`],
+  [/^Faturamento e (vendas|gasto), (.+)$/, (_, a, r) => `Revenue and ${a === "gasto" ? "spend" : "sales"}, ${EN[r] || r.replace(/^Últimos (\d+) dias$/, "Last $1 days")}`],
   [/^Vendas por dia da semana, (.+)$/, (_, a) => `Sales by day of week, ${EN[a] || a.replace(/^Últimos (\d+) dias$/, "Last $1 days")}`],
   [/^Na maioria dos links: (.+)\. Só os links diferentes mostram etiqueta\.$/, (_, a, tr) => `On most links: ${a}. Only links that differ show a tag.`],
   [/^Rumo ao nível (.+)$/, (_, a) => `Next level: ${a}`],

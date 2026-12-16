@@ -848,9 +848,9 @@ dialog.ip-dialog[open] { display: flex; }
 .page-head + .click-list { margin-top: var(--space-4); }
 
 /* Vendas por dia da semana */
-.wk-bar rect:not(.wk-hit) { fill: #03384b; }
+.wk-bar rect:not(.wk-hit) { fill: #023a4b; } /* the blue of the Gringa Ads logo */
 .wk-bar:hover rect:not(.wk-hit) { fill: #0a5571; }
-.wk-val { font-family: var(--font-sans); font-size: 13px; font-weight: 700; fill: var(--color-text); }
+.wk-val { font-family: var(--font-sans); font-size: 13px; font-weight: 700; fill: var(--color-text); paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
 .wk-axl { font-family: var(--font-sans); font-size: 13px; fill: var(--color-text-muted); }
 .wk-axr { font-family: var(--font-sans); font-size: 13px; fill: #b35c00; }
 .wk-line { fill: none; stroke: #f5a524; stroke-width: 3; stroke-linecap: round; }
@@ -858,7 +858,7 @@ dialog.ip-dialog[open] { display: flex; }
 .wk-legend { justify-content: center; }
 .lg-dot { width: 14px; height: 14px; border-radius: 50%; }
 .lg-dot-pct { background: #f5a524; }
-.lg-dot-bar { background: #03384b; }
+.lg-dot-bar { background: #023a4b; }
 .per-top { margin: var(--space-4) 0 var(--space-4); }
 
 /* tooltip of the weekday chart: shows at once over the bar or its number */
@@ -868,3 +868,4 @@ dialog.ip-dialog[open] { display: flex; }
 .wk-bar:focus-visible rect:not(.wk-hit) { stroke: var(--color-text); stroke-width: 2; }
 .wk-tip { position: absolute; z-index: 5; transform: translate(-50%, -100%); padding: 6px 10px; border-radius: 8px; background: #0a0a0a; color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
 .perf-ctrl label[for="perf-wp"] { margin-left: var(--space-4); }
+.wk-sub { font-family: var(--font-sans); font-size: 12px; fill: var(--color-text-muted); }

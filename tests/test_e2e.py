@@ -834,16 +834,21 @@ class E2E(unittest.TestCase):
         expect(perf.get_by_label("Período")).to_have_value("7d")  # follows the page's period until changed here
         expect(perf.locator(".wk-bar")).to_have_count(7)
         # hovering a bar shows the day's sales and revenue
-        bar = perf.locator(".wk-bar").filter(has=p.locator(".wk-val")).first
-        bar.locator(".wk-val").hover()
+        # hover where the number sits, above the bar (the number lets the mouse through to the day's column)
+        bars = perf.locator(".wk-bar")
+        idx = next(i for i in range(7) if not re.search(r": 0 vendas", bars.nth(i).get_attribute("data-wk-tip")))
+        bars.nth(idx).scroll_into_view_if_needed()
+        box = bars.nth(idx).locator("rect:not(.wk-hit)").bounding_box()
+        p.mouse.move(box["x"] + box["width"] / 2, box["y"] - 10)
         tip = perf.locator(".wk-tip")
         expect(tip).to_be_visible()
-        expect(tip).to_have_text(re.compile(r"^(Domingo|Segunda|Terça|Quarta|Quinta|Sexta|Sábado): \d+ vendas? · R\$\s[\d.,]+$"))
+        expect(tip).to_have_text(re.compile(r"^(Domingo|Segunda|Terça|Quarta|Quinta|Sexta|Sábado), \d\d/\d\d: \d+ vendas? · R\$\s[\d.,]+$"))
         if os.environ.get("SHOT"):
             perf.screenshot(path=os.environ["SHOT"])
         p.mouse.move(5, 5)
         expect(tip).to_be_hidden()
         expect(perf.locator(".wk-legend")).to_contain_text("% de vendas")
+        expect(perf.locator(".wk-sub")).to_have_count(7)  # 7 days: the exact date under each weekday
         # its own period menu: changes only this chart, the page's period stays
         # (a sale from 20 days ago counts in the chart's "Tudo" but not in the page's 7 days)
         self.db_exec("insert into tk_conversions (id, network, type, txid, amount_cents, currency, at) values ('wkold', 'clickbank', 'sale', 'WKOLD', 1000, 'USD', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-20 days'))")
@@ -858,7 +863,7 @@ class E2E(unittest.TestCase):
         self.assertEqual(p.locator(".rank").first.inner_text(), rank_before)  # Vendas por produto did not move
         # the old charts are still in the menu
         perf.get_by_label("Métricas").select_option("rv")
-        expect(p.locator("section.perf").get_by_role("heading", name="Desempenho")).to_be_visible()
+        expect(p.locator("section.perf").get_by_role("heading", name="Faturamento e vendas")).to_be_visible()
 
     def test_t02_newsbreak_csv_and_settings(self):
         p = self.page
@@ -1239,8 +1244,12 @@ class E2E(unittest.TestCase):
         p = self.page
         p.goto(self.base + "/results?p=month&chart=rv")
         perf = p.locator("section.perf")
-        expect(perf.get_by_role("heading", name="Desempenho")).to_be_visible()
-        expect(perf).to_contain_text("Este mês x Mês passado")
+        expect(perf.get_by_role("heading", name="Faturamento e vendas")).to_be_visible()
+        from datetime import datetime, timedelta, timezone
+        sp_today = datetime.now(timezone(timedelta(hours=-3)))
+        expect(perf.locator(".wk-bar")).to_have_count(sp_today.day)  # one bar per day of the month so far
+        perf.locator(".wk-bar").last.hover()
+        expect(perf.locator(".wk-tip")).to_have_text(re.compile(r"^\d\d/\d\d: R\$\s[\d.,]+ · \d+ vendas?$"))
         expect(perf.locator(".perf-foot")).to_contain_text("Faturamento:")
         expect(perf.locator(".perf-foot")).to_contain_text("Vendas:")
         perf.screenshot(path="/tmp/perf-month.png")
@@ -1258,10 +1267,12 @@ class E2E(unittest.TestCase):
         expect(p.locator("section.perf .perf-foot")).to_contain_text("Gasto:")
         expect(p.locator("#p")).to_have_value("month")  # the period stays
         p.goto(self.base + "/results?p=today&chart=rv")
-        expect(p.locator("section.perf")).to_contain_text("Hoje x Ontem")
+        expect(p.locator("section.perf .wk-bar")).to_have_count(24)  # one bar per hour
+        expect(p.locator("section.perf")).to_contain_text("00h")
         p.locator("section.perf").screenshot(path="/tmp/perf-today.png")
         p.goto(self.base + "/results?p=7d&chart=rv")
-        expect(p.locator("section.perf")).to_contain_text("7 dias anteriores")
+        expect(p.locator("section.perf .wk-bar")).to_have_count(7)
+        expect(p.locator("section.perf .wk-val").first).to_contain_text("R$")  # value on top of the bars
 
     def test_t11_google_script_uploads_sales(self):
         p = self.page
