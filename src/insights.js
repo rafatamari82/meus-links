@@ -125,7 +125,7 @@ async function sendAlert(c, s, a) {
   const r = await c.db.prepare("insert or ignore into ai_alerts (key, at, kind, title, body, link_id) values (?, ?, ?, ?, ?, ?)")
     .bind(a.key, nowIso(), a.kind, a.title, a.body, a.link || null).run();
   if (!r.meta?.changes) return false; // already sent
-  await notify(c.db, s, { title: a.title, body: a.body, url: a.link ? `/links/${a.link}?per=today` : "/results" }, c.env.__notifyFetch || fetch)
+  await notify(c.db, s, { title: a.title, body: a.body, url: a.link ? `/links/${a.link}?per=today` : "/results" }, c.env.__notifyFetch || fetch, { telegramOnly: true })
     .catch((e) => console.error("alert notify", e));
   return true;
 }
@@ -260,7 +260,7 @@ export async function dashboardCards(ctx, c, s) {
   const alertCard = html`<section class="card pad alert-card" aria-labelledby="al-title">
   <div class="ai-head"><h2 id="al-title" class="h-lg"><span aria-hidden="true">🔔</span> Alertas</h2>${s.alerts_on ? "" : html`<a class="btn btn-secondary btn-sm" href="/integrations#claude">Ligar</a>`}</div>
   ${!s.alerts_on ? html`<p class="muted">Os alertas estão desligados.</p>`
-    : alerts.length ? "" : html`<p class="muted">Nenhum alerta por enquanto. Quando um país novo mandar cliques, um link parar de vender, os cliques caírem ou vier uma onda de robôs, aparece aqui e no seu celular.</p>`}
+    : alerts.length ? "" : html`<p class="muted">Nenhum alerta por enquanto. Quando um país novo mandar cliques, um link parar de vender, os cliques caírem ou vier uma onda de robôs, aparece aqui e no seu Telegram.</p>`}
   ${alerts.length ? html`<ul class="al-list">${alerts.map((a) => html`<li class="al-item al-${a.kind}">
     ${a.link_id ? html`<a href="/links/${a.link_id}?per=today"><strong>${a.title}</strong></a>` : html`<strong>${a.title}</strong>`}
     <span class="al-body">${a.body}</span><span class="hint">${fmtWhen(a.at)}</span></li>`)}</ul>` : ""}
@@ -276,8 +276,8 @@ export function settingsSection(c, s) {
   <h2 class="h-lg">Claude: resumo inteligente e alertas</h2>
   <form method="post" action="/insights" class="stack" novalidate>
     ${csrfField(c)}<input type="hidden" name="action" value="options">
-    <label class="check"><input type="checkbox" name="alerts_on" value="1" ${s.alerts_on ? raw("checked") : ""}> Alertas no celular e no Telegram
-      <span class="hint">País promissor, primeira venda de um país, cliques sem venda, queda de cliques e onda de robôs. Não precisa de chave.</span></label>
+    <label class="check"><input type="checkbox" name="alerts_on" value="1" ${s.alerts_on ? raw("checked") : ""}> Alertas no Telegram
+      <span class="hint">País promissor, primeira venda de um país, cliques sem venda, queda de cliques e onda de robôs. Chegam no Telegram e ficam no Dashboard. Não precisa de chave.</span></label>
     <label class="check"><input type="checkbox" name="morning_on" value="1" ${s.morning_on ? raw("checked") : ""}> Resumo inteligente toda manhã, às 8h
       <span class="hint">O Claude analisa o dia anterior e manda o resumo completo no Telegram. Precisa da chave abaixo e do Telegram conectado.</span></label>
     <div class="row-end"><button class="btn btn-primary" type="submit">Salvar</button></div>
