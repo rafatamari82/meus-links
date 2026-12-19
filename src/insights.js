@@ -243,7 +243,6 @@ const fmtWhen = (iso) => {
 };
 
 export async function dashboardCards(ctx, c, s) {
-  const alerts = (await ctx.db.prepare("select * from ai_alerts order by at desc limit 5").all()).results;
   const lines = String(s.ai_summary || "").split("\n").map((x) => x.replace(/^\s*[•\-*]\s*/, "").trim()).filter(Boolean);
   const summary = s.ai_key ? html`<section class="card pad ai-card" aria-labelledby="ai-title">
   <div class="ai-head">
@@ -256,17 +255,8 @@ export async function dashboardCards(ctx, c, s) {
     : html`<p class="muted">Toque em “Gerar resumo” e o Claude lê seus cliques e vendas de hoje, ontem e da semana e diz o que merece atenção.</p>`}
   ${s.ai_err ? html`<p class="hint danger-text">Última tentativa falhou: ${s.ai_err}</p>` : ""}
 </section>` : "";
-  const checked = s.ai_alerts_at ? `Última conferência: ${fmtWhen(s.ai_alerts_at)}. Confere sozinho a cada 30 minutos.` : "A primeira conferência acontece em até 30 minutos.";
-  const alertCard = html`<section class="card pad alert-card" aria-labelledby="al-title">
-  <div class="ai-head"><h2 id="al-title" class="h-lg"><span aria-hidden="true">🔔</span> Alertas</h2>${s.alerts_on ? "" : html`<a class="btn btn-secondary btn-sm" href="/integrations#claude">Ligar</a>`}</div>
-  ${!s.alerts_on ? html`<p class="muted">Os alertas estão desligados.</p>`
-    : alerts.length ? "" : html`<p class="muted">Nenhum alerta por enquanto. Quando um país novo mandar cliques, um link parar de vender, os cliques caírem ou vier uma onda de robôs, aparece aqui e no seu Telegram.</p>`}
-  ${alerts.length ? html`<ul class="al-list">${alerts.map((a) => html`<li class="al-item al-${a.kind}">
-    ${a.link_id ? html`<a href="/links/${a.link_id}?per=today"><strong>${a.title}</strong></a>` : html`<strong>${a.title}</strong>`}
-    <span class="al-body">${a.body}</span><span class="hint">${fmtWhen(a.at)}</span></li>`)}</ul>` : ""}
-  ${s.alerts_on ? html`<p class="hint al-checked">${checked}</p>` : ""}
-</section>`;
-  return html`${summary}${alertCard}`;
+
+  return summary; // alerts go only to Telegram (the owner asked for no alerts card on the Dashboard)
 }
 
 // ---------------------------------------------------------------- settings (Avisos e moeda)
@@ -277,7 +267,7 @@ export function settingsSection(c, s) {
   <form method="post" action="/insights" class="stack" novalidate>
     ${csrfField(c)}<input type="hidden" name="action" value="options">
     <label class="check"><input type="checkbox" name="alerts_on" value="1" ${s.alerts_on ? raw("checked") : ""}> Alertas no Telegram
-      <span class="hint">País promissor, primeira venda de um país, cliques sem venda, queda de cliques e onda de robôs. Chegam no Telegram e ficam no Dashboard. Não precisa de chave.</span></label>
+      <span class="hint">País promissor, primeira venda de um país, cliques sem venda, queda de cliques e onda de robôs. Chegam só no Telegram. Não precisa de chave.</span></label>
     <label class="check"><input type="checkbox" name="morning_on" value="1" ${s.morning_on ? raw("checked") : ""}> Resumo inteligente toda manhã, às 8h
       <span class="hint">O Claude analisa o dia anterior e manda o resumo completo no Telegram. Precisa da chave abaixo e do Telegram conectado.</span></label>
     <div class="row-end"><button class="btn btn-primary" type="submit">Salvar</button></div>
