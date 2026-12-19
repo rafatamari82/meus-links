@@ -869,3 +869,18 @@ dialog.ip-dialog[open] { display: flex; }
 .wk-tip { position: absolute; z-index: 5; transform: translate(-50%, -100%); padding: 6px 10px; border-radius: 8px; background: #0a0a0a; color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
 .perf-ctrl label[for="perf-wp"] { margin-left: var(--space-4); }
 .wk-sub { font-family: var(--font-sans); font-size: 12px; fill: var(--color-text-muted); }
+/* Resumo inteligente + Alertas (Dashboard) */
+.ai-card { margin-top: var(--space-4); border: 1px solid #cfe3ee; background: linear-gradient(180deg, #f4fafd 0%, #fff 60%); }
+.ai-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+.ai-head h2 { margin: 0; }
+.ai-refresh { margin: 0; }
+.ai-list { margin: var(--space-3) 0 var(--space-2); padding-left: 1.1em; display: grid; gap: 8px; line-height: 1.5; }
+.ai-list li::marker { color: #0c7aa3; }
+.alert-card { margin-top: var(--space-4); }
+.al-list { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; gap: 10px; }
+.al-item { display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px; background: #f6f8fb; border-left: 4px solid #0c7aa3; }
+.al-item a { color: var(--color-text); text-decoration: none; } .al-item a:hover { text-decoration: underline; }
+.al-country { border-left-color: #1f8a5b; background: #f1faf5; }
+.al-nosale, .al-drop { border-left-color: #d97706; background: #fffaf0; }
+.al-bots { border-left-color: #6b7280; }
+.al-body { font-size: var(--text-sm); color: var(--color-text); }

@@ -36,6 +36,16 @@ if (process.env.TEST_ROUTES) {
     }));
     return new Response(JSON.stringify({ items }), { status: 200, headers: { "Content-Type": "application/json" } });
   };
+  // Fake Claude API: keys with "BAD" are refused, "NOCREDIT" has no balance; otherwise a short summary.
+  env.__aiFetch = async (url, init = {}) => {
+    const key = init.headers?.["x-api-key"] || "";
+    const j = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { "Content-Type": "application/json" } });
+    if (key.includes("BAD")) return j({ type: "error", error: { type: "authentication_error", message: "invalid x-api-key" } }, 401);
+    if (key.includes("NOCREDIT")) return j({ type: "error", error: { type: "invalid_request_error", message: "Your credit balance is too low" } }, 400);
+    const body = JSON.parse(init.body || "{}");
+    const hasData = String(body.messages?.[0]?.content || "").includes("produtos");
+    return j({ content: [{ type: "text", text: hasData ? "• Teste: 3 cliques hoje no produto Bolo. Suba mais um vídeo dele.\n• Ninguém comprou ainda hoje; confira a página." : "ok" }] });
+  };
   env.__googleFetch = async (url, init = {}) => {
     const j = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { "Content-Type": "application/json" } });
     const u = String(url);
@@ -83,6 +93,11 @@ http.createServer(async (req, res) => {
   const body = ["GET", "HEAD"].includes(req.method) ? undefined : Buffer.concat(chunks);
   const pending = [];
   const exec = { waitUntil: (p) => pending.push(p), passThroughOnException() {} };
+  if (req.url === "/__cron" && req.method === "POST") { // tests: run the 30-minute job now
+    await worker.scheduled({}, env, exec);
+    await Promise.all(pending);
+    res.writeHead(200); res.end("ok"); return;
+  }
   try {
     const r = await worker.fetch(new Request(url, { method: req.method, headers, body }), env, exec);
     await Promise.all(pending); // deterministic for tests

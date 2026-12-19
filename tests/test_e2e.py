@@ -146,6 +146,37 @@ class E2E(unittest.TestCase):
         expect(p.locator("section", has=p.get_by_role("heading", name="Cidades"))).to_contain_text("Nenhum clique nesse período")
         p.screenshot(path="/tmp/per.png")
 
+    def test_z06_alerts_and_claude_summary(self):
+        p = self.page
+        self.create("https://example.com/alemanha", slug="alemao")
+        for i in range(6):
+            r = p.request.get(self.base + "/alemao", max_redirects=0,
+                              headers={"User-Agent": HUMAN_UA, "CF-IPCountry": "DE", "X-Test-City": "Berlin"})
+            self.assertEqual(r.status, 302)
+        urllib.request.urlopen(urllib.request.Request(self.base + "/__cron", method="POST"), timeout=30).read()
+        p.goto(self.base + "/results")
+        card = p.locator(".alert-card")
+        expect(card).to_contain_text("País promissor: Alemanha")
+        expect(card).to_contain_text("mandou 6 cliques hoje")
+        # the same alert is not sent twice
+        urllib.request.urlopen(urllib.request.Request(self.base + "/__cron", method="POST"), timeout=30).read()
+        p.goto(self.base + "/results")
+        expect(p.locator(".al-item", has_text="Alemanha")).to_have_count(1)
+        # Claude key: wrong, no credit, then right
+        p.goto(self.base + "/integrations#claude")
+        for key, msg in (("abc", "não parece uma chave"), ("sk-ant-api03-BADxxxxxxxxxxxxxxxxxxxxxxxx", "recusou essa chave"),
+                         ("sk-ant-api03-NOCREDITxxxxxxxxxxxxxxxxxx", "sem crédito"), ("sk-ant-api03-goodxxxxxxxxxxxxxxxxxxxxxxx", "Chave funcionando")):
+            p.goto(self.base + "/integrations")
+            p.locator("#ai-key").fill(key)
+            p.get_by_role("button", name="Salvar e testar").click()
+            expect(p.locator(".toast")).to_contain_text(msg)
+        p.goto(self.base + "/results")
+        ai = p.locator(".ai-card")
+        expect(ai).to_contain_text("Resumo inteligente")
+        ai.get_by_role("button", name="Gerar resumo").click()
+        expect(p.locator(".ai-card .ai-list li").first).to_contain_text("3 cliques hoje")
+        p.screenshot(path="/tmp/ai.png", full_page=True)
+
     def test_z03_verse_of_the_day(self):
         p = self.page
         p.goto(self.base + "/results")

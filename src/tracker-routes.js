@@ -1,4 +1,5 @@
 // Sales tracker: public endpoints (postback, cost, scripts) and panel pages.
+import * as INS from "./insights.js";
 import * as T from "./tracker.js";
 import { newId, randomToken, safeEqual } from "./security.js";
 import { newVapidKeys, sendPush } from "./webpush.js";
@@ -74,6 +75,13 @@ export async function getSettings(db, c) {
     rate_src: s.rate_src || "",
     rate_err: s.rate_err || "",
     awesome_token: s.awesome_token || "",
+    ai_key: s.ai_key || "",
+    ai_summary: s.ai_summary || "",
+    ai_summary_at: s.ai_summary_at || "",
+    ai_err: s.ai_err || "",
+    ai_morning_day: s.ai_morning_day || "",
+    alerts_on: s.alerts_on !== "0",
+    morning_on: s.morning_on !== "0",
     gscript_at: s.gscript_at || "",
     email_on: s.email_on !== "0",
     templates: Object.fromEntries(Object.entries(T.TEMPLATE_DEFAULTS).map(([k, d]) => [k, s[`tpl_${k}`] || d])),
@@ -153,7 +161,7 @@ export async function freshRates(c, s, { force = false } = {}) {
   return { ...s, rate_err: errors.join("; ") };
 }
 
-const settingStmt = (db, key, value) =>
+export const settingStmt = (db, key, value) =>
   db.prepare("insert into settings (key, value) values (?, ?) on conflict(key) do update set value = excluded.value").bind(`tk_${key}`, String(value));
 export async function setSetting(db, key, value) {
   await settingStmt(db, key, value).run();
@@ -339,7 +347,7 @@ export async function notify(db, s, m, fetcher = fetch, { email = null, panel = 
     const owner = await db.prepare("select email from users limit 1").first();
     const subject = `mailto:${owner?.email || "dono@cutti.us"}`;
     for (const sub of subs) {
-      jobs.push(sendPush(sub, { title: m.title, body: m.body, url: "/sales" }, s.vapid, subject, fetcher).then(async (st) => {
+      jobs.push(sendPush(sub, { title: m.title, body: m.body, url: m.url || "/sales" }, s.vapid, subject, fetcher).then(async (st) => {
         if (st === 404 || st === 410) {
           await db.batch([
             db.prepare("delete from push_subs where id = ?").bind(sub.id),
@@ -862,7 +870,8 @@ export async function resultsPage(c) {
   const aliases = await aliasesP;
   const sources = srcRows.map((r) => r.source);
   if (srcFilter && !sources.includes(srcFilter)) sources.push(srcFilter);
-  return c.respond(TV.resultsView(c.view(), { s, range, byAd, srcFilter, netFilter, prodFilter, list, tot, series, hasAny, sources, networks, products, productNames, aliases, money, lifetimeBrl, linkClicks, audience: { age: [...audience.age.values()], gender: [...audience.gender.values()] } }));
+  const aiCards = await INS.dashboardCards(c, c.view(), s).catch((e) => { console.error("insights", e); return ""; });
+  return c.respond(TV.resultsView(c.view(), { aiCards, s, range, byAd, srcFilter, netFilter, prodFilter, list, tot, series, hasAny, sources, networks, products, productNames, aliases, money, lifetimeBrl, linkClicks, audience: { age: [...audience.age.values()], gender: [...audience.gender.values()] } }));
 }
 
 export async function productAliases(db) {
@@ -930,7 +939,7 @@ export async function salesPage(c) {
 export async function integrationsPage(c, extra = {}, status = 200) {
   const s = await getSettings(c.db, c);
   const devices = (await c.db.prepare("select id, label, created_at, last_ok_at from push_subs order by created_at").all()).results;
-  return c.respond(TV.integrationsView(c.view(), { s, devices, ...extra }), status);
+  return c.respond(TV.integrationsView(c.view(), { s, devices, claude: INS.settingsSection(c.view(), s), ...extra }), status);
 }
 
 export async function trackingPage(c, extra = {}, status = 200) {

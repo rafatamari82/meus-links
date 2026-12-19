@@ -218,7 +218,7 @@ function perfChart(sr, cur, keep, aliases = {}) {
 </section>`;
 }
 
-export function resultsView(c, { s, range, byAd, srcFilter, netFilter = "", prodFilter = "", list, tot, series, hasAny, sources = [], networks = [], products = [], productNames = [], aliases = {}, money = {}, lifetimeBrl = 0, linkClicks = 0, audience = { age: [], gender: [] } }) {
+export function resultsView(c, { aiCards = "", s, range, byAd, srcFilter, netFilter = "", prodFilter = "", list, tot, series, hasAny, sources = [], networks = [], products = [], productNames = [], aliases = {}, money = {}, lifetimeBrl = 0, linkClicks = 0, audience = { age: [], gender: [] } }) {
   const cur = s.currency;
   const m = (x) => (x == null ? "—" : fmtMoney(x, cur));
   const tab = (label, params, on) => html`<a class="tab ${on ? "is-current" : ""}" href="/results?${new URLSearchParams(params)}" ${on ? raw('aria-current="page"') : ""}>${label}</a>`;
@@ -280,6 +280,7 @@ ${empty}
   <a class="m-kpi m-kpi-outline m-kpi-link" href="/clicks?${new URLSearchParams(base)}"><p class="m-kpi-label">Cliques</p><p class="m-kpi-value">${linkClicks.toLocaleString("pt-BR")}</p><span class="m-kpi-more">Ver por produto ›</span></a>
 </div>
 ${s.verse_on ? verseCard(spDay()) : ""}
+${aiCards}
 ${goalCard(lifetimeBrl, c.assetVersion)}
 ${networks.length ? html`<div class="net-cards mobile-only">${networks.map((n) => html`
   <a class="net-card" href="/sales?${new URLSearchParams({ ...base, network: n.network })}">
@@ -632,12 +633,13 @@ ${google ? html`<details class="card pad adv-box" ${gErrors ? raw("open") : ""}>
 </section>`);
 }
 
-export function integrationsView(c, { s, settingsError, tgError, devices = [] }) {
+export function integrationsView(c, { s, settingsError, tgError, devices = [], claude = "" }) {
   const curOpt = (v, sel) => html`<option ${v === sel ? raw("selected") : ""}>${v}</option>`;
   return page({ ...c, section: "integrations" }, "Avisos e moeda", html`
 <header class="page-head"><div><h1 class="h-xl">Avisos e moeda</h1><p class="muted">Notificações de venda e câmbio.</p></div></header>
 
 ${notifySection(c, s, tgError, devices)}
+${claude}
 
 <section class="card pad narrow">
   <h2 class="h-lg">Moeda e câmbio</h2>

@@ -419,4 +419,13 @@
     document.addEventListener("visibilitychange", function () { if (!document.hidden) setTimeout(fix, 50); });
     fix();
   })();
+
+  // Buttons that take a while (e.g. the Claude summary) say so while the page works.
+  document.addEventListener("submit", function (e) {
+    var b = e.target.querySelector("button[data-busy]");
+    if (!b) return;
+    b.textContent = b.getAttribute("data-busy");
+    b.setAttribute("aria-busy", "true");
+    setTimeout(function () { b.disabled = true; }, 0);
+  });
 })();

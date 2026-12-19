@@ -17,6 +17,7 @@ import * as TR from "./tracker-routes.js";
 import * as ST from "./settings.js";
 import * as GA from "./googleads.js";
 import * as YT from "./youtube.js";
+import * as INS from "./insights.js";
 import { cleanParam, LINK_SOURCES, NETWORKS } from "./tracker.js";
 
 const SESSION_DAYS = 30;
@@ -832,6 +833,7 @@ const PANEL_ROUTES = [
   ["GET", /^\/clicks$/, TR.clicksPage],
   ["GET", /^\/videos$/, YT.videosPage],
   ["POST", /^\/videos$/, YT.videosPost],
+  ["POST", /^\/insights$/, INS.insightsPost],
   ["GET", /^\/platforms$/, TR.platformsPage],
   ["POST", /^\/platforms$/, TR.platformsPost],
   ["GET", /^\/platforms\/setup$/, TR.platformsSetupPage],
@@ -930,6 +932,7 @@ export default {
     c.secret = await getSecret(c.db);
     exec.waitUntil(GA.scheduledSync(c));
     exec.waitUntil(YT.scheduledVideos(c).catch((e) => console.error("youtube", e)));
+    exec.waitUntil(INS.scheduled(c).catch((e) => console.error("insights", e)));
   },
   async fetch(req, env, exec) {
     const safe = req.method === "GET" || req.method === "HEAD";

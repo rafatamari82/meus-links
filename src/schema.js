@@ -70,6 +70,8 @@ export const SCHEMA = [
   `create table if not exists push_subs (
     id text primary key, endpoint text not null unique, p256dh text not null, auth text not null,
     label text, created_at text not null, last_ok_at text)`,
+  `create table if not exists ai_alerts (key text primary key, at text not null, kind text not null, title text not null, body text not null, link_id text)`,
+  `create index if not exists ai_alerts_at on ai_alerts(at)`,
   `create table if not exists tk_events (
     id integer primary key autoincrement, at text not null, network text, outcome text not null, detail text, raw text)`,
 ];
