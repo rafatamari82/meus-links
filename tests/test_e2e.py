@@ -148,6 +148,8 @@ class E2E(unittest.TestCase):
 
     def test_z06_alerts_and_claude_summary(self):
         p = self.page
+        p.goto(self.base + "/results")
+        expect(p.locator(".alert-card")).to_contain_text("Nenhum alerta por enquanto")
         self.create("https://example.com/alemanha", slug="alemao")
         for i in range(6):
             r = p.request.get(self.base + "/alemao", max_redirects=0,
@@ -158,6 +160,7 @@ class E2E(unittest.TestCase):
         card = p.locator(".alert-card")
         expect(card).to_contain_text("País promissor: Alemanha")
         expect(card).to_contain_text("mandou 6 cliques hoje")
+        expect(card.locator(".al-checked")).to_contain_text("Última conferência")
         # the same alert is not sent twice
         urllib.request.urlopen(urllib.request.Request(self.base + "/__cron", method="POST"), timeout=30).read()
         p.goto(self.base + "/results")

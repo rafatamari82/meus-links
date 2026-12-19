@@ -884,3 +884,4 @@ dialog.ip-dialog[open] { display: flex; }
 .al-nosale, .al-drop { border-left-color: #d97706; background: #fffaf0; }
 .al-bots { border-left-color: #6b7280; }
 .al-body { font-size: var(--text-sm); color: var(--color-text); }
+.al-checked { margin: var(--space-3) 0 0; }

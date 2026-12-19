@@ -134,6 +134,7 @@ async function sendAlert(c, s, a) {
 export async function checkAlerts(c, s = null) {
   s ||= await getSettings(c.db, c);
   if (!s.alerts_on) return [];
+  await setSetting(c.db, "ai_alerts_at", nowIso()); // shown on the Dashboard: "última conferência"
   const today = spDate(0), yday = spDate(1);
   const hour = Number(spNow().toISOString().slice(11, 13));
   const out = [];
@@ -254,12 +255,16 @@ export async function dashboardCards(ctx, c, s) {
     : html`<p class="muted">Toque em “Gerar resumo” e o Claude lê seus cliques e vendas de hoje, ontem e da semana e diz o que merece atenção.</p>`}
   ${s.ai_err ? html`<p class="hint danger-text">Última tentativa falhou: ${s.ai_err}</p>` : ""}
 </section>` : "";
-  const alertCard = alerts.length ? html`<section class="card pad alert-card" aria-labelledby="al-title">
-  <h2 id="al-title" class="h-lg">Alertas</h2>
-  <ul class="al-list">${alerts.map((a) => html`<li class="al-item al-${a.kind}">
+  const checked = s.ai_alerts_at ? `Última conferência: ${fmtWhen(s.ai_alerts_at)}. Confere sozinho a cada 30 minutos.` : "A primeira conferência acontece em até 30 minutos.";
+  const alertCard = html`<section class="card pad alert-card" aria-labelledby="al-title">
+  <div class="ai-head"><h2 id="al-title" class="h-lg"><span aria-hidden="true">🔔</span> Alertas</h2>${s.alerts_on ? "" : html`<a class="btn btn-secondary btn-sm" href="/integrations#claude">Ligar</a>`}</div>
+  ${!s.alerts_on ? html`<p class="muted">Os alertas estão desligados.</p>`
+    : alerts.length ? "" : html`<p class="muted">Nenhum alerta por enquanto. Quando um país novo mandar cliques, um link parar de vender, os cliques caírem ou vier uma onda de robôs, aparece aqui e no seu celular.</p>`}
+  ${alerts.length ? html`<ul class="al-list">${alerts.map((a) => html`<li class="al-item al-${a.kind}">
     ${a.link_id ? html`<a href="/links/${a.link_id}?per=today"><strong>${a.title}</strong></a>` : html`<strong>${a.title}</strong>`}
-    <span class="al-body">${a.body}</span><span class="hint">${fmtWhen(a.at)}</span></li>`)}</ul>
-</section>` : "";
+    <span class="al-body">${a.body}</span><span class="hint">${fmtWhen(a.at)}</span></li>`)}</ul>` : ""}
+  ${s.alerts_on ? html`<p class="hint al-checked">${checked}</p>` : ""}
+</section>`;
   return html`${summary}${alertCard}`;
 }
 

@@ -80,6 +80,7 @@ export async function getSettings(db, c) {
     ai_summary_at: s.ai_summary_at || "",
     ai_err: s.ai_err || "",
     ai_morning_day: s.ai_morning_day || "",
+    ai_alerts_at: s.ai_alerts_at || "",
     alerts_on: s.alerts_on !== "0",
     morning_on: s.morning_on !== "0",
     gscript_at: s.gscript_at || "",
