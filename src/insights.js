@@ -228,7 +228,8 @@ export async function scheduled(c) {
     await setSetting(c.db, "ai_morning_day", spDate(0));
     const r = await generateSummary(c, s);
     if (r.text) {
-      await notify(c.db, s, { title: "☀️ Resumo do dia — Gringa Ads", body: r.text, url: "/results" }, c.env.__notifyFetch || fetch)
+      // only on Telegram (the whole text fits there; the phone notice would cut it)
+      await notify(c.db, s, { title: "☀️ Resumo do dia — Gringa Ads", body: r.text, url: "/results" }, c.env.__notifyFetch || fetch, { telegramOnly: true })
         .catch((e) => console.error("summary notify", e));
     }
   }
@@ -278,7 +279,7 @@ export function settingsSection(c, s) {
     <label class="check"><input type="checkbox" name="alerts_on" value="1" ${s.alerts_on ? raw("checked") : ""}> Alertas no celular e no Telegram
       <span class="hint">País promissor, primeira venda de um país, cliques sem venda, queda de cliques e onda de robôs. Não precisa de chave.</span></label>
     <label class="check"><input type="checkbox" name="morning_on" value="1" ${s.morning_on ? raw("checked") : ""}> Resumo inteligente toda manhã, às 8h
-      <span class="hint">O Claude analisa o dia anterior e manda o resumo no celular e no Telegram. Precisa da chave abaixo.</span></label>
+      <span class="hint">O Claude analisa o dia anterior e manda o resumo completo no Telegram. Precisa da chave abaixo e do Telegram conectado.</span></label>
     <div class="row-end"><button class="btn btn-primary" type="submit">Salvar</button></div>
   </form>
   <form method="post" action="/insights" class="field-row" novalidate>

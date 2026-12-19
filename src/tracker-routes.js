@@ -340,10 +340,10 @@ function messageFrom(s, vars, refund) {
 }
 
 /** Send to every channel that is set up. Returns a list of errors (empty when all went out). */
-export async function notify(db, s, m, fetcher = fetch, { email = null, panel = "", emailTo = "" } = {}) {
+export async function notify(db, s, m, fetcher = fetch, { email = null, panel = "", emailTo = "", telegramOnly = false } = {}) {
   const jobs = [];
-  if (s.email_on && email) jobs.push(sendSaleEmail(email, m, panel, emailTo).then(() => null).catch((e) => String(e?.message || e).slice(0, 300)));
-  const subs = (await db.prepare("select * from push_subs").all()).results;
+  if (!telegramOnly && s.email_on && email) jobs.push(sendSaleEmail(email, m, panel, emailTo).then(() => null).catch((e) => String(e?.message || e).slice(0, 300)));
+  const subs = telegramOnly ? [] : (await db.prepare("select * from push_subs").all()).results;
   if (subs.length) {
     const owner = await db.prepare("select email from users limit 1").first();
     const subject = `mailto:${owner?.email || "dono@cutti.us"}`;
