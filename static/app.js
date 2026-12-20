@@ -397,8 +397,8 @@
     var bar = document.querySelector(".tabbar");
     if (!vv || !bar) return;
     var root = document.documentElement;
-    var standalone = window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
-    var coarse = window.matchMedia("(pointer: coarse)").matches;
+    // forget the screen heights an earlier version remembered (they pushed the bar off the screen)
+    try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf("gr-vh-") === 0) localStorage.removeItem(k); }); } catch (e) { /* storage blocked */ }
     function typing() {
       var a = document.activeElement;
       return !!a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.tagName === "SELECT" || a.isContentEditable)
@@ -408,16 +408,6 @@
       root.classList.toggle("kb-open", typing());
       // how far the visible screen reaches below the layout's bottom edge
       var gap = Math.round(vv.height + vv.offsetTop - window.innerHeight);
-      // App on the Home Screen fills the whole screen; if iOS reports a shorter page (it does after the
-      // keyboard or after coming back from another app), the bar would float mid-screen: measure against the screen.
-      // The reference is the tallest page height this phone has shown in this orientation (remembered).
-      if (standalone && coarse && !typing()) {
-        var k = "gr-vh-" + (window.matchMedia("(orientation: landscape)").matches ? "l" : "p") + "-" + screen.width + "x" + screen.height;
-        var best = 0;
-        try { best = Number(localStorage.getItem(k)) || 0; } catch (e) { /* storage blocked */ }
-        if (window.innerHeight > best) { best = window.innerHeight; try { localStorage.setItem(k, String(best)); } catch (e) { /* ignore */ } }
-        gap = Math.max(gap, Math.round(best - window.innerHeight));
-      }
       bar.style.setProperty("--tb-shift", (!typing() && gap > 40 && gap < 600 && Math.abs(vv.scale - 1) < 0.01 ? gap : 0) + "px");
     }
     vv.addEventListener("resize", fix);
