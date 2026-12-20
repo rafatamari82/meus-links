@@ -471,15 +471,14 @@ ${network ? html`<p><a class="chip-filter" href="/sales?${new URLSearchParams({ 
 ${sales.length ? html`<ul class="sale-list" aria-label="Vendas">${sales.map((v) => {
   const neg = v.type === "refund" || v.type === "chargeback";
   const net = NETWORKS[v.network]?.name || v.network;
-  const day = days[v.day];
+  const prodSales = days[`${v.day}|${v.network}|${v.product || ""}`] || 0;
   const isToday = v.day === today;
   const rows = [
     ["Produto", v.product], ["Valor", `${neg ? "−" : ""}${fmtMoney(v.amount_cents, v.currency)}`],
     ["Em reais", v.currency !== "BRL" ? `${neg ? "−" : ""}${fmtMoney(convert(v.amount_cents, v.currency, "BRL", s), "BRL")}` : ""],
     ["Rede", net], ["País", place(v.country) || "Não informado"], ["Origem", v.click_id ? SOURCE_LABEL[v.source] || v.source : "Sem clique rastreado"],
     ["Campanha", v.campaign], ["Anúncio", v.ad], ["Palavra-chave", v.keyword], ["Pedido", v.txid], ["Data", fmtDateTime(v.at)],
-    [isToday ? "Vendas hoje" : "Vendas no dia", day ? String(day.sales) : ""],
-    [isToday ? "Faturamento hoje" : "Faturamento no dia", day ? fmtMoney(day.revenue, s.currency) : ""],
+    [isToday ? "Vendas do produto hoje" : "Vendas do produto no dia", prodSales ? String(prodSales) : ""],
   ].filter(([, x]) => x);
   return html`<li class="sale-item"><details class="sale-details">
     <summary class="sale-sum">

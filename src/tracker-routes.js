@@ -921,18 +921,14 @@ export async function salesPage(c) {
        where v.at >= ? and v.at < ?${network ? " and v.network = ?" : ""}${link ? " and k.link_id = ?" : ""} order by v.at desc limit 300`,
     ).bind(range.start, range.end, ...(network ? [network] : []), ...(link ? [link.id] : [])),
     c.db.prepare("select * from tk_events order by id desc limit 40"),
-    // per-day totals (all networks), like "Vendas hoje" and "Faturamento hoje" in the sale e-mail
+    // sales of each product per day, for "Vendas do produto hoje" in the sale details
     c.db.prepare(
-      `select substr(datetime(at, '-${SP_OFFSET_H} hours'), 1, 10) as d, type, currency, sum(amount_cents) as cents, count(*) as n
-       from tk_conversions where at >= ? and at < ? group by 1, 2, 3`,
+      `select substr(datetime(at, '-${SP_OFFSET_H} hours'), 1, 10) as d, network, coalesce(product, '') as product, count(*) as n
+       from tk_conversions where type in ('sale', 'upsell') and at >= ? and at < ? group by 1, 2, 3`,
     ).bind(range.start, range.end),
   ])).map((r) => r.results || []);
-  const days = {};
-  for (const r of dayRows) {
-    const x = (days[r.d] ||= { sales: 0, revenue: 0 });
-    if (r.type === "sale" || r.type === "upsell") x.sales += r.n;
-    x.revenue += sumRev(r.type, T.convert(r.cents || 0, r.currency, s.currency, s));
-  }
+  const days = {}; // "day|network|product" -> sales of that product that day
+  for (const r of dayRows) days[`${r.d}|${r.network}|${r.product}`] = r.n;
   for (const v of sales) v.day = new Date(Date.parse(v.at) - SP_OFFSET_H * 36e5).toISOString().slice(0, 10);
   return c.respond(TV.salesView(c.view(), { s, range, sales, events, network, link, days, today: spToday(), aliases: await aliasesP }));
 }
