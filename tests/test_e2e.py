@@ -162,7 +162,7 @@ class E2E(unittest.TestCase):
                          ("sk-ant-api03-NOCREDITxxxxxxxxxxxxxxxxxx", "sem crédito"), ("sk-ant-api03-goodxxxxxxxxxxxxxxxxxxxxxxx", "Chave funcionando")):
             p.goto(self.base + "/integrations")
             p.locator("#ai-key").fill(key)
-            p.get_by_role("button", name="Salvar e testar").click()
+            p.locator("#claude").get_by_role("button", name="Salvar e testar").click()
             expect(p.locator(".toast")).to_contain_text(msg)
         p.goto(self.base + "/results")
         ai = p.locator(".ai-card")
@@ -170,6 +170,27 @@ class E2E(unittest.TestCase):
         ai.get_by_role("button", name="Gerar resumo").click()
         expect(p.locator(".ai-card .ai-list li").first).to_contain_text("3 cliques hoje")
         p.screenshot(path="/tmp/ai.png", full_page=True)
+
+    def test_z07_google_blocklist(self):
+        p = self.page
+        self.create("https://example.com/produto", slug="bloq")
+        box = p.locator("#bloqueio")
+        for key, msg in (("abc", "não parece uma chave"), ("AIzaBADxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "recusou essa chave"),
+                         ("AIzagoodxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "tudo limpo")):
+            p.goto(self.base + "/integrations")
+            box.locator("#sb-key").fill(key)
+            box.get_by_role("button", name="Salvar e testar").click()
+            expect(p.locator(".toast")).to_contain_text(msg)
+        expect(box.locator(".sb-ok")).to_contain_text("Tudo limpo")
+        # a key that makes the fake list flag the first address (the domain)
+        box.locator("#sb-key").fill("AIzaFLAGxxxxxxxxxxxxxxxxxxxxxxxxxxxxx")
+        box.get_by_role("button", name="Salvar e testar").click()
+        expect(p.locator(".toast")).to_contain_text("na lista do Google")
+        expect(box.locator(".sb-bad")).to_contain_text("Domínio")
+        p.screenshot(path="/tmp/sb.png", full_page=True)
+        box.get_by_role("button", name="Remover chave").click()
+        expect(p.locator(".toast")).to_contain_text("removida")
+        expect(box.locator(".sb-status")).to_have_count(0)
 
     def test_z03_verse_of_the_day(self):
         p = self.page

@@ -46,6 +46,15 @@ if (process.env.TEST_ROUTES) {
     const hasData = String(body.messages?.[0]?.content || "").includes("produtos");
     return j({ content: [{ type: "text", text: hasData ? "• Teste: 3 cliques hoje no produto Bolo. Suba mais um vídeo dele.\n• Ninguém comprou ainda hoje; confira a página." : "ok" }] });
   };
+  // Google Safe Browsing: key with BAD -> 400; key with FLAG -> the first URL is on the list
+  env.__sbFetch = async (url, init = {}) => {
+    const j = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { "Content-Type": "application/json" } });
+    const key = new URL(String(url)).searchParams.get("key") || "";
+    if (key.includes("BAD")) return j({ error: { code: 400, message: "API key not valid. Please pass a valid API key.", status: "INVALID_ARGUMENT" } }, 400);
+    const body = JSON.parse(init.body || "{}");
+    const first = body.threatInfo?.threatEntries?.[0]?.url;
+    return j(key.includes("FLAG") && first ? { matches: [{ threatType: "SOCIAL_ENGINEERING", platformType: "ANY_PLATFORM", threat: { url: first } }] } : {});
+  };
   env.__googleFetch = async (url, init = {}) => {
     const j = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { "Content-Type": "application/json" } });
     const u = String(url);
