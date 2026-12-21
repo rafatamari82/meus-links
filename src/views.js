@@ -152,6 +152,27 @@ export function publicNotFound(assetVersion) {
 </main></body></html>`.s;
 }
 
+// Home page of a short-link domain (cutti.us/, gringalink.com/): a plain review page, so whoever checks the
+// domain (YouTube, Google, spam filters) finds a real site. Only video titles and thumbnails, no offers.
+export function publicReviewsHome(assetVersion, videos) {
+  return html`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Honest Product Reviews</title><meta name="description" content="Honest video reviews of popular products, so you can decide before you buy.">
+<link rel="stylesheet" href="/static/tokens.css?v=${assetVersion}"><link rel="stylesheet" href="/static/app.css?v=${assetVersion}"></head>
+<body class="hpr"><header class="hpr-head"><div class="hpr-wrap"><span class="hpr-logo" aria-hidden="true">★</span> <strong>Honest Product Reviews</strong></div></header>
+<main class="hpr-wrap">
+  <h1 class="hpr-title">Honest reviews of popular products</h1>
+  <p class="muted">We look at the products people ask about the most and share what we find, so you can decide before you buy.</p>
+  ${videos.length ? html`<h2 class="hpr-sub">Latest reviews</h2>
+  <ul class="hpr-grid">${videos.map((v) => html`<li><a class="hpr-card" href="https://www.youtube.com/watch?v=${v.id}" rel="noopener">
+    ${v.thumb ? html`<img src="${v.thumb}" alt="" loading="lazy" width="320" height="180">` : html`<span class="hpr-noimg" aria-hidden="true">▶</span>`}
+    <span class="hpr-name">${v.title}</span></a></li>`)}</ul>` : html`<p class="hpr-empty">New reviews are on the way.</p>`}
+</main>
+<footer class="hpr-foot hpr-wrap"><p>Some links on our videos are affiliate links: we may earn a commission at no extra cost to you. Reviews reflect our own opinion; always check the official product page before buying.</p>
+<p>© ${new Date().getUTCFullYear()} Honest Product Reviews</p></footer>
+</body></html>`.s;
+}
+
 let OPTIONS = null;
 function geoFields(v, e) {
   OPTIONS ??= countryOptions();

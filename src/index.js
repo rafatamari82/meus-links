@@ -159,7 +159,7 @@ class Ctx {
     h.set("X-Frame-Options", "DENY");
     h.set("Content-Security-Policy",
       "default-src 'self'; img-src 'self' data: https://i.ytimg.com; style-src 'self'; script-src 'self'; frame-ancestors 'none'; form-action 'self'");
-    h.set("Cache-Control", "no-store");
+    if (!h.has("Cache-Control")) h.set("Cache-Control", "no-store");
     if (this._pendingFlash) {
       this.setCookies.push(cookie("flash", JSON.stringify(this._pendingFlash), { secure: this.secure, maxAge: 60 }));
     } else if (this.cookies.flash !== undefined && this._flashRead) {
@@ -253,6 +253,28 @@ function forgetShort(c, pairs = []) {
   if (cache) for (const [host, slug] of pairs) c.exec.waitUntil(cache.delete(shortKey(host, String(slug).toLowerCase())).catch(() => {}));
 }
 
+// The domain's own home page (no back-half): "Honest Product Reviews", with the YouTube videos the owner
+// registered in Vídeos. Kept 10 minutes per host.
+const homeMem = new Map();
+async function reviewsHome(c) {
+  const hit = homeMem.get(c.host);
+  let page = hit && hit.exp > Date.now() ? hit.page : null;
+  if (!page) {
+    const d = await c.db.prepare("select id, user_id, active from domains where full_name = ?").bind(c.host).first();
+    if (!d) return c.respond(V.publicNotFound(ASSET_VERSION), 404);
+    if (!d.active) {
+      const ts = now();
+      await c.db.prepare("update domains set active = 1, verified_at = ?, last_check_error = null, updated_at = ? where id = ?").bind(ts, ts, d.id).run();
+    }
+    const vids = (await c.db.prepare(`select v.id, v.title, v.thumb from yt_videos v
+      where v.missing = 0 and v.title <> '' and v.id in (select l.video_id from links l where l.user_id = ? and l.video_id is not null and coalesce(l.video_hidden, 0) = 0)
+      order by coalesce(v.published_at, '') desc limit 24`).bind(d.user_id).all()).results;
+    page = V.publicReviewsHome(ASSET_VERSION, vids);
+    homeMem.set(c.host, { page, exp: Date.now() + 10 * 6e4 });
+  }
+  return c.respond(page, 200, { "Cache-Control": "public, max-age=600" });
+}
+
 async function serveShort(c, slashtag) {
   const { db } = c;
   if (!["GET", "HEAD"].includes(c.req.method)) return c.respond("Método não permitido", 405, { "Content-Type": "text/plain" });
@@ -264,6 +286,7 @@ async function serveShort(c, slashtag) {
       headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" },
     });
   }
+  if (!slashtag) return reviewsHome(c);
   const found = await lookupShort(c, slashtag && !slashtag.includes("/") ? slashtag.toLowerCase() : "");
   if (!found) return c.respond(V.publicNotFound(ASSET_VERSION), 404);
   const { domain } = found;
