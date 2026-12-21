@@ -911,6 +911,7 @@ async function handle(req, env, exec) {
   await ensureSchema(c.db);
   c.secret = await getSecret(c.db);
 
+  if (!c.isPanel() && path === "/favicon.ico") return serveAsset(c, "cutti-fav-32.png");
   if (!c.isPanel()) return serveShort(c, decodePath(path.slice(1)));
 
   if (path === "/health") return new Response("ok", { headers: { "Content-Type": "text/plain" } });

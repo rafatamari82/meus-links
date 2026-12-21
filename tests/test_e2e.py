@@ -529,6 +529,8 @@ class E2E(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn(b"Honest Product Reviews", body)
         self.assertIn(b"affiliate links", body)
+        self.assertIn(b"cutti-fav-32.png", body)
+        self.assertEqual(self.raw_get("reserva.teste.com", "/favicon.ico")[0], 200)
         # the click counts on the same link
         p.goto(self.base + "/links")
         expect(p.locator("body")).to_contain_text("espelho")

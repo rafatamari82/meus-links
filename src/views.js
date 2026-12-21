@@ -145,6 +145,7 @@ export function publicNotFound(assetVersion) {
   return html`<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
 <title>Link não encontrado</title>
+<link rel="icon" href="/static/cutti-fav-32.png?v=${assetVersion}" sizes="32x32" type="image/png"><link rel="icon" href="/static/cutti-fav-64.png?v=${assetVersion}" sizes="64x64" type="image/png"><link rel="apple-touch-icon" href="/static/cutti-fav-180.png?v=${assetVersion}">
 <link rel="stylesheet" href="/static/tokens.css?v=${assetVersion}"><link rel="stylesheet" href="/static/app.css?v=${assetVersion}"></head>
 <body class="auth"><main class="auth-card center">
 <h1 class="h-lg">Link não encontrado</h1>
@@ -157,7 +158,8 @@ export function publicNotFound(assetVersion) {
 export function publicReviewsHome(assetVersion, videos) {
   return html`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Honest Product Reviews</title><meta name="description" content="Honest video reviews of popular products, so you can decide before you buy.">
+<title>Honest Product Reviews</title>
+<link rel="icon" href="/static/cutti-fav-32.png?v=${assetVersion}" sizes="32x32" type="image/png"><link rel="icon" href="/static/cutti-fav-64.png?v=${assetVersion}" sizes="64x64" type="image/png"><link rel="apple-touch-icon" href="/static/cutti-fav-180.png?v=${assetVersion}"><meta name="description" content="Honest video reviews of popular products, so you can decide before you buy.">
 <link rel="stylesheet" href="/static/tokens.css?v=${assetVersion}"><link rel="stylesheet" href="/static/app.css?v=${assetVersion}"></head>
 <body class="hpr"><header class="hpr-head"><div class="hpr-wrap"><span class="hpr-logo" aria-hidden="true">★</span> <strong>Honest Product Reviews</strong></div></header>
 <main class="hpr-wrap">
