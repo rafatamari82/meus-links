@@ -226,8 +226,12 @@ async function lookupShort(c, slug) {
     `select d.id as d_id, d.active as d_active, d.not_found_url as d_nf,
        (select value from settings where key = 'tk_antibot') as d_antibot,
        l.*, (select group_concat(ip) from ip_blocks b where b.user_id = l.user_id) as blocked_ips
-     from domains d left join links l on l.domain_id = d.id and l.slashtag_lower = ?
-     where d.full_name = ?`,
+     from domains d left join links l on l.id = coalesce(
+       (select x.id from links x where x.domain_id = d.id and x.slashtag_lower = ?1),
+       -- a backup domain also answers the links of the owner's other domains (the default one first)
+       case when d.mirror = 1 then (select x.id from links x join domains o on o.id = x.domain_id
+         where x.slashtag_lower = ?1 and o.user_id = d.user_id and o.id <> d.id order by o.is_default desc, x.created_at limit 1) end)
+     where d.full_name = ?2`,
   ).bind(slug, c.host).first();
   if (!row) return null;
   const { d_id, d_active, d_nf, d_antibot, ...rest } = row;
@@ -767,6 +771,21 @@ async function defaultDomain(c, id) {
   return c.redirect("/domains");
 }
 
+async function mirrorDomain(c, id) {
+  const d = await getDomain(c, id);
+  if (!d) return notFound(c);
+  if (!d.active) {
+    c.flash("error", "Verifique o domínio antes de usá-lo como reserva.");
+    return c.redirect("/domains");
+  }
+  const on = d.mirror ? 0 : 1;
+  await c.db.prepare("update domains set mirror = ?, updated_at = ? where id = ?").bind(on, now(), id).run();
+  forgetShort(c);
+  c.flash("success", on ? `${d.full_name} agora é reserva: todos os seus links também abrem nele, com o mesmo final.`
+    : `${d.full_name} deixou de ser reserva. Só os links criados nele abrem lá.`);
+  return c.redirect("/domains");
+}
+
 async function fallbackDomain(c, id) {
   const d = await getDomain(c, id);
   if (!d) return notFound(c);
@@ -856,6 +875,7 @@ const PANEL_ROUTES = [
   ["POST", /^\/domains\/([\w-]+)\/verify$/, verifyDomain],
   ["POST", /^\/domains\/([\w-]+)\/default$/, defaultDomain],
   ["POST", /^\/domains\/([\w-]+)\/fallback$/, fallbackDomain],
+  ["POST", /^\/domains\/([\w-]+)\/mirror$/, mirrorDomain],
   ["POST", /^\/domains\/([\w-]+)\/delete$/, deleteDomain],
 ];
 

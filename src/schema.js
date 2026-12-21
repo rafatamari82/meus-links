@@ -101,4 +101,6 @@ export const MIGRATIONS = [
   `alter table tk_conversions add column gads_tries integer`,
   `alter table tk_conversions add column gads_error text`,
   `alter table tk_conversions add column country text`,
+  // a backup ("reserva") domain answers every short link of the other domains, same ending, same stats
+  `alter table domains add column mirror integer not null default 0`,
 ];

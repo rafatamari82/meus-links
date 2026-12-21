@@ -511,6 +511,28 @@ class E2E(unittest.TestCase):
         p.get_by_role("row", name=re.compile("go.teste.com")).get_by_role("button", name="Remover").click()
         expect(p.locator(".toast-error")).to_contain_text("ainda tem links")
 
+    def test_f04_backup_domain_mirrors_links(self):
+        p = self.page
+        self.create("https://exemplo.com/produto-espelho", "espelho")
+        row = self.add_domain("reserva.teste.com")
+        self.assertEqual(self.raw_get("reserva.teste.com", "/x")[0], 404)  # activates it
+        self.assertEqual(self.raw_get("reserva.teste.com", "/espelho")[0], 404)  # not a backup yet
+        p.goto(self.base + "/domains")
+        p.once("dialog", lambda d: d.accept())
+        p.get_by_role("row", name=re.compile("reserva.teste.com")).get_by_role("button", name="Usar como reserva").click()
+        expect(p.locator(".toast")).to_contain_text("agora é reserva")
+        expect(p.get_by_role("row", name=re.compile("reserva.teste.com"))).to_contain_text("Reserva")
+        status, loc, _ = self.raw_get("reserva.teste.com", "/espelho")
+        self.assertEqual((status, loc), (302, "https://exemplo.com/produto-espelho"))
+        # the click counts on the same link
+        p.goto(self.base + "/links")
+        expect(p.locator("body")).to_contain_text("espelho")
+        p.screenshot(path="/tmp/mirror.png", full_page=True)
+        p.goto(self.base + "/domains")
+        p.get_by_role("row", name=re.compile("reserva.teste.com")).get_by_role("button", name="Deixar de ser reserva").click()
+        expect(p.locator(".toast")).to_contain_text("deixou de ser reserva")
+        self.assertEqual(self.raw_get("reserva.teste.com", "/espelho")[0], 404)
+
     def test_f04_verify_button(self):
         row = self.add_domain("go.verifica.com")
         row.get_by_role("button", name="Verificar").click()

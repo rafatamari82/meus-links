@@ -559,6 +559,7 @@ export function domainsView(c, { domains, counts, error, value, panelHost }) {
   <tr>
     <td data-label="Domínio"><strong>${d.full_name}</strong>${d.type === "service" ? html`<div class="hint">Domínio do painel</div>` : ""}
       ${!d.active && d.last_check_error ? html`<p class="field-error">${d.last_check_error}</p>` : ""}
+      ${d.mirror ? html`<p class="hint">Todos os seus links também abrem aqui, com o mesmo final (ex.: ${d.full_name}/seu-link). Cliques e vendas contam no mesmo link.</p>` : ""}
       ${d.active ? html`
       <form method="post" action="/domains/${d.id}/fallback" class="inline-form">
         ${csrfField(c)}
@@ -570,17 +571,23 @@ export function domainsView(c, { domains, counts, error, value, panelHost }) {
     <td data-label="Status">
       ${d.active ? html`<span class="badge badge-success">Ativo</span>` : html`<span class="badge badge-warning">Aguardando</span>`}
       ${d.is_default ? html`<span class="badge badge-accent">Padrão</span>` : ""}
+      ${d.mirror ? html`<span class="badge badge-warning">Reserva</span>` : ""}
     </td>
     <td data-label="Links" class="num">${counts[d.id] || 0}</td>
     <td class="actions-cell"><div class="actions">
       ${!d.active ? html`<form method="post" action="/domains/${d.id}/verify">${csrfField(c)}<button class="btn btn-primary btn-xs" type="submit">Verificar</button></form>`
         : !d.is_default ? html`<form method="post" action="/domains/${d.id}/default">${csrfField(c)}<button class="btn btn-secondary btn-xs" type="submit">Tornar padrão</button></form>` : ""}
+      ${d.active && d.type !== "service" && !d.is_default ? html`<form method="post" action="/domains/${d.id}/mirror" ${d.mirror ? "" : raw('data-confirm="Usar como reserva? Todos os seus links passam a abrir também neste domínio, com o mesmo final."')}>${csrfField(c)}<button class="btn ${d.mirror ? "btn-ghost" : "btn-secondary"} btn-xs" type="submit">${d.mirror ? "Deixar de ser reserva" : "Usar como reserva"}</button></form>` : ""}
       ${d.type !== "service" ? html`<form method="post" action="/domains/${d.id}/delete" data-confirm="Remover ${d.full_name}?">${csrfField(c)}<button class="btn btn-ghost btn-xs danger-text" type="submit">Remover</button></form>` : ""}
     </div></td>
   </tr>`)}
   </tbody>
 </table>
 </div>
+<section class="card pad narrow">
+  <h2 class="h-lg">Domínio reserva</h2>
+  <p class="muted">Se um domínio for bloqueado (YouTube, Google, Chrome), um domínio reserva salva os links: conecte outro domínio aqui e clique em <strong>Usar como reserva</strong>. Todos os links passam a abrir nele também, com o mesmo final, e os cliques e vendas continuam no mesmo lugar. Numa emergência, basta trocar o domínio nas descrições dos vídeos (o TubeBuddy faz isso em massa com “Localizar e substituir”).</p>
+</section>
 <section class="card pad narrow">
   <h2 class="h-lg">Conectar um domínio seu</h2>
   <ol class="steps">
